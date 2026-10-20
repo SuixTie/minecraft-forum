@@ -16,7 +16,7 @@
 4. `JWT_SECRET` генерируется Render. Для ручного создания Docker-сервиса добавить самостоятельно случайное значение 32+ символов.
 5. Ничего не задавать в Docker Command: стартует CMD из Dockerfile. Build context `.`; Dockerfile `./Dockerfile`; health path `/api/health`.
 6. `FRONTEND_ORIGIN` берётся из `RENDER_EXTERNAL_URL`. Для своего домена задать точный HTTPS-origin вручную. `TRUST_PROXY_HOPS=1` соответствует единственному доверенному reverse proxy; при иной топологии проверить значение.
-7. После deploy проверить `GET https://<адрес-из-Render>/api/health`: HTTP 200, `{"status":"ok"}`. Этот endpoint не требует авторизации, не кэшируется и выполняет `SELECT 1` в PostgreSQL. При отказе БД возвращает 503.
+7. После deploy проверить `GET https://<адрес-из-Render>/api/health`: HTTP 200, `{"status":"ok"}`. Это liveness процесса без обращения к PostgreSQL: частые проверки Render/UptimeRobot не держат serverless-базу постоянно активной. Для разовой проверки БД использовать `/api/ready`: выполняет `SELECT 1`, возвращает 200 или 503. Оба endpoint публичные и не кэшируются.
 8. Зарегистрировать обычный аккаунт. Seed не содержит демонстрационных логинов или паролей.
 
 ## Ограничения бесплатного варианта — важно
@@ -31,7 +31,7 @@ Render Free усыпляет web service после 15 минут без вхо�
 - проверить права записи пользователя контейнера `node`;
 - организовать резервные копии PostgreSQL и вложений.
 
-Диск и платные сервисы не включены в Blueprint намеренно. Бесплатная БД — тестовый вариант со сроком жизни, а не постоянная production-база.
+Диск и платные сервисы не включены в Blueprint намеренно. Render Free PostgreSQL — тестовый вариант со сроком жизни. В опубликованном проекте используется отдельная Neon Free PostgreSQL во Frankfurt, а не Render Free PostgreSQL. Neon Free также имеет квоты на compute и хранилище; проверять их в консоли. Платный тариф не включён.
 
 Официальные ограничения: https://render.com/docs/free
 Blueprint: https://render.com/docs/blueprint-spec

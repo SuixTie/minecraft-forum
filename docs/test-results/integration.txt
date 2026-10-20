@@ -6,31 +6,32 @@
 > test
 > tsx --test --test-concurrency=1 tests/*.test.ts
 
-✔ Public health checks the database and is not cacheable (59.493767ms)
-✔ Protected endpoints require a session (3.968431ms)
-✔ Reject cross-origin mutations, invalid registration and too long bcrypt input (22.059532ms)
-✔ Register accounts, cookie is HttpOnly, stored password is bcrypt (781.163846ms)
-✔ Login validates credentials and accepts normalised email (495.509507ms)
-✔ Create topic atomically with initial message and multiple tags (59.584874ms)
-✔ Subscriptions and bookmarks are explicit idempotent state changes (27.088096ms)
-✔ Create tree replies, validate empty input and generate notifications (47.921892ms)
-✔ Reject reply references across topics (11.185151ms)
-✔ Ownership checks protect messages, topics and initial message deletion (24.721958ms)
-✔ Reactions toggle and cannot duplicate (17.901137ms)
-✔ Files validate content, are owned, and can only be claimed once (91.721637ms)
-✔ Profile supports own nick, bio and uploaded avatar only (25.754041ms)
-✔ Search covers topics, messages, users and all filters (23.067872ms)
-✔ Author filter returns only public topics by the selected player (12.54498ms)
-✔ Complaints support exactly one topic, message or user, no moderation endpoint (26.847292ms)
-✔ Deleted own message is a tombstone, descendants remain, hidden text is not searchable (25.58975ms)
-✔ Root pagination keeps whole reply branches and notification location resolves a page (36.880611ms)
-✔ Closed topics reject replies, hidden and soft-deleted topics are inaccessible (36.260625ms)
-✔ Logout revokes the server session, replayed JWT cookie is rejected (266.578055ms)
-ℹ tests 20
+✔ Public liveness is not cacheable (63.711703ms)
+✔ Public readiness checks the database and is not cacheable (5.296899ms)
+✔ Protected endpoints require a session (3.87715ms)
+✔ Reject cross-origin mutations, invalid registration and too long bcrypt input (24.138711ms)
+✔ Register accounts, cookie is HttpOnly, stored password is bcrypt (751.908845ms)
+✔ Login validates credentials and accepts normalised email (485.143928ms)
+✔ Create topic atomically with initial message and multiple tags (62.354762ms)
+✔ Subscriptions and bookmarks are explicit idempotent state changes (26.325131ms)
+✔ Create tree replies, validate empty input and generate notifications (64.496413ms)
+✔ Reject reply references across topics (15.951752ms)
+✔ Ownership checks protect messages, topics and initial message deletion (29.836453ms)
+✔ Reactions toggle and cannot duplicate (17.950419ms)
+✔ Files validate content, are owned, and can only be claimed once (102.520364ms)
+✔ Profile supports own nick, bio and uploaded avatar only (32.495193ms)
+✔ Search covers topics, messages, users and all filters (29.099759ms)
+✔ Author filter returns only public topics by the selected player (16.317412ms)
+✔ Complaints support exactly one topic, message or user, no moderation endpoint (32.115321ms)
+✔ Deleted own message is a tombstone, descendants remain, hidden text is not searchable (24.064061ms)
+✔ Root pagination keeps whole reply branches and notification location resolves a page (32.472121ms)
+✔ Closed topics reject replies, hidden and soft-deleted topics are inaccessible (37.605596ms)
+✔ Logout revokes the server session, replayed JWT cookie is rejected (246.482429ms)
+ℹ tests 21
 ℹ suites 0
-ℹ pass 20
+ℹ pass 21
 ℹ fail 0
 ℹ cancelled 0
 ℹ skipped 0
 ℹ todo 0
-ℹ duration_ms 2883.918464
+ℹ duration_ms 2933.972018

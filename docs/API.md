@@ -2,7 +2,7 @@
 
 Базовый префикс: `/api`. JSON UTF-8, даты в ISO 8601. Ошибка: `{ "error": "Описание" }`. Успешное удаление / отметка прочтения — 204 без тела.
 
-Кроме `POST /auth/register`, `POST /auth/login`, `GET /health`, все маршруты требуют cookie `session`. Для любого POST/PUT/PATCH/DELETE обязателен `Origin`, равный `FRONTEND_ORIGIN`. Работа в одном origin: Vite proxy при разработке, Express static при сборке. Отдельного bearer-интерфейса нет.
+Кроме `POST /auth/register`, `POST /auth/login`, `GET /health`, `GET /ready`, все маршруты требуют cookie `session`. Для любого POST/PUT/PATCH/DELETE обязателен `Origin`, равный `FRONTEND_ORIGIN`. Работа в одном origin: Vite proxy при разработке, Express static при сборке. Отдельного bearer-интерфейса нет.
 
 ## Аккаунт
 
@@ -114,3 +114,9 @@ Emoji: `👍`, `❤️`, `😂`, `🔥`, `🎉`, `😮`, `👎`. Родител�
 ## Дополнение: темы игрока
 
 `GET /api/topics?author=USER_ID&page=1` — публичные темы указанного игрока. Положительный числовой ID валидируется, скрытые/удалённые темы не возвращаются. Используется в профиле; остальные фильтры и сортировки совместимы с `author`.
+
+## Проверка доступности
+
+- `GET /health`: liveness процесса, HTTP 200, без запросов к БД.
+- `GET /ready`: SELECT 1 в PostgreSQL, HTTP 200 либо 503 при отказе.
+- Оба endpoint публичные, Cache-Control: no-store.

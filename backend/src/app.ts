@@ -51,7 +51,12 @@ app.use('/api', (req, res, next) => {
   }
   next();
 });
-app.get('/api/health', async (_req, res) => {
+// Liveness probes must not keep a serverless database awake.
+app.get('/api/health', (_req, res) => {
+  res.setHeader('Cache-Control', 'no-store');
+  res.json({ status: 'ok' });
+});
+app.get('/api/ready', async (_req, res) => {
   res.setHeader('Cache-Control', 'no-store');
   try {
     await db.$queryRaw`SELECT 1`;

@@ -53,8 +53,13 @@ before(async () => {
 after(async () => {
   await db.$disconnect();
 });
-test('Public health checks the database and is not cacheable', async () => {
+test('Public liveness is not cacheable', async () => {
   const r = await request(app).get('/api/health').expect(200);
+  assert.equal(r.body.status, 'ok');
+  assert.equal(r.headers['cache-control'], 'no-store');
+});
+test('Public readiness checks the database and is not cacheable', async () => {
+  const r = await request(app).get('/api/ready').expect(200);
   assert.equal(r.body.status, 'ok');
   assert.equal(r.headers['cache-control'], 'no-store');
 });

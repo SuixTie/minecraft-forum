@@ -87,7 +87,7 @@ TEST_DATABASE_URL='postgresql://USER:PASS@localhost:5432/forum_test?schema=forum
   npm test
 ```
 
-20 интеграционных тестов охватывают регистрацию, вход, cookie/JWT, защиту от CSRF, владельцев материалов, создание тем, несколько тегов, дерево, вложения, реакции, фильтры и поиск, профили, жалобы, уведомления, пагинацию, скрытие удалённых данных и отзыв сессии. Результаты и ограничения проверки — `docs/QA.md`.
+21 интеграционный тестов охватывают регистрацию, вход, cookie/JWT, защиту от CSRF, владельцев материалов, создание тем, несколько тегов, дерево, вложения, реакции, фильтры и поиск, профили, жалобы, уведомления, пагинацию, скрытие удалённых данных и отзыв сессии. Результаты и ограничения проверки — `docs/QA.md`.
 
 ## 4. Структура
 
@@ -161,4 +161,13 @@ docker compose exec app npm run maintenance -w backend
 
 ## Render и мониторинг
 
-Для Render добавлен `render.yaml`, Docker healthcheck и startup-скрипт с миграциями/seed. Инструкция и важные ограничения хранения файлов на Free: **`docs/RENDER.md`**. UptimeRobot проверяет реальный `/api/health` каждые **600 секунд** после публикации сервиса; наличие конфигурации не означает, что сервис или монитор уже создан.
+Для Render добавлен `render.yaml`, Docker healthcheck и startup-скрипт с миграциями/seed. Инструкция и важные ограничения хранения файлов на Free: **`docs/RENDER.md`**. UptimeRobot проверяет реальный `/api/health` каждые **600 секунд** после публикации сервиса; endpoint liveness не обращается к БД, `/api/ready` отдельно проверяет PostgreSQL.
+
+### Развёрнутая версия
+
+- Сайт: https://minecraft-forum-jmkv.onrender.com
+- GitHub: https://github.com/SuixTie/minecraft-forum
+- Render: проект Minecraft Forum, Docker / Free, Frankfurt.
+- PostgreSQL: отдельный проект minecraft-forum в Neon Free, Frankfurt.
+- Секреты заданы только в окружении Render; в репозитории их нет.
+- Вложения на диске Render Free временные: теряются при перезапуске и deploy.
