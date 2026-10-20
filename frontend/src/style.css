@@ -3552,3 +3552,26 @@ dialog::backdrop {
 .settings-layout > section {
   margin-bottom: 32px;
 }
+
+/* Original forum mark: voxel block + speech bubble. Shared by every page. */
+.forum-logo {
+  display: block;
+  width: 40px;
+  height: 40px;
+  flex: 0 0 40px;
+  object-fit: contain;
+}
+.auth-brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 12px;
+  color: inherit;
+  text-decoration: none;
+  font-weight: 600;
+}
+.brand:focus-visible,
+.auth-brand:focus-visible {
+  outline: 2px solid #315a40;
+  outline-offset: 4px;
+  border-radius: 3px;
+}

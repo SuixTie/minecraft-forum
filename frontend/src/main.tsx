@@ -60,6 +60,18 @@ function useLoad<T>(path: string, revision = 0) {
   }, [path, revision]);
   return loadedPath === path ? { data, error, loading } : { data: null, error: '', loading: true };
 }
+function ForumLogo() {
+  return (
+    <img
+      className="forum-logo"
+      src="/brand/forum-logo.svg"
+      width="40"
+      height="40"
+      alt=""
+      aria-hidden="true"
+    />
+  );
+}
 function Icon({ name }: { name: string }) {
   const source = figmaIcons[name === 'document' ? 'file' : name];
   if (source)
@@ -323,7 +335,7 @@ function Layout() {
       <header className="topbar">
         <div className="header-inner">
           <Link className="brand" to="/" aria-label="Minecraft форум — главная" title="Главная">
-            <Icon name="chat" />
+            <ForumLogo />
           </Link>
           <form
             className="global-search"
@@ -454,8 +466,10 @@ function AuthScreen() {
   return (
     <div className="auth-page">
       <header className="auth-top">
-        <Icon name="chat" />
-        <span>Minecraft форум</span>
+        <a className="auth-brand" href="/" aria-label="Minecraft форум — главная" title="Главная">
+          <ForumLogo />
+          <span>Minecraft форум</span>
+        </a>
       </header>
       <section className="auth-card">
         <div className="auth-symbol">
