@@ -13,6 +13,7 @@
 1. Разрешить Render GitHub App доступ к новому репозиторию. Одного наличия доступа у MCP GitHub недостаточно для клонирования Render.
 2. В Render выбрать нужный workspace и New → Blueprint, затем репозиторий и ветку `main`. Render читает `render.yaml` из корня.
 3. Передать `DATABASE_URL` через защищённое поле Render. Не добавлять URL, пароль или `.env` в GitHub. Использовать отдельную базу приложения, не тестовую и не чужую существующую схему.
+   Для Neon дополнительно задать `DIRECT_DATABASE_URL` (Connection pooling выключен). Startup использует его только для миграций, а приложение — pooled `DATABASE_URL`. Это предотвращает зависание session advisory locks Prisma в transaction pool.
 4. `JWT_SECRET` генерируется Render. Для ручного создания Docker-сервиса добавить самостоятельно случайное значение 32+ символов.
 5. Ничего не задавать в Docker Command: стартует CMD из Dockerfile. Build context `.`; Dockerfile `./Dockerfile`; health path `/api/health`.
 6. `FRONTEND_ORIGIN` берётся из `RENDER_EXTERNAL_URL`. Для своего домена задать точный HTTPS-origin вручную. `TRUST_PROXY_HOPS=1` соответствует единственному доверенному reverse proxy; при иной топологии проверить значение.
