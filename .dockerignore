@@ -1,0 +1,13 @@
+**/node_modules
+**/dist
+**/.env
+**/uploads
+.git
+originals
+docs
+*.zip
+
+**/.env.*
+**/*.log
+**/coverage
+**/*.tsbuildinfo

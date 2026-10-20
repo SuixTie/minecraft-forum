@@ -1,0 +1,31 @@
+# Free preview deployment. No paid services/databases are created by this Blueprint.
+# Provide an EXISTING PostgreSQL URL when Render prompts for DATABASE_URL.
+# IMPORTANT: uploads on this free plan are ephemeral. See docs/RENDER.md.
+services:
+  - type: web
+    name: minecraft-forum
+    runtime: docker
+    plan: free
+    region: frankfurt
+    branch: main
+    dockerfilePath: ./Dockerfile
+    dockerContext: .
+    healthCheckPath: /api/health
+    autoDeployTrigger: commit
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: PORT
+        value: '10000'
+      - key: TRUST_PROXY_HOPS
+        value: '1'
+      - key: UPLOAD_DIR
+        value: /app/uploads
+      - key: SEED_ON_START
+        value: 'true'
+      - key: JWT_SECRET
+        generateValue: true
+      - key: DATABASE_URL
+        sync: false
+# FRONTEND_ORIGIN falls back to RENDER_EXTERNAL_URL (automatically provided by Render).
+# For a custom domain, explicitly set FRONTEND_ORIGIN=https://your-domain.example.
