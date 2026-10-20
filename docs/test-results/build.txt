@@ -1,0 +1,21 @@
+
+> build
+> npm run build -w backend && npm run build -w frontend
+
+
+> build
+> tsc
+
+
+> build
+> tsc -b && vite build
+
+vite v7.3.7 building client environment for production...
+transforming...
+✓ 298 modules transformed.
+rendering chunks...
+computing gzip size...
+dist/index.html                   0.48 kB │ gzip:   0.33 kB
+dist/assets/index-C5InAIHc.css   44.28 kB │ gzip:   9.05 kB
+dist/assets/index-BjYC35rc.js   478.18 kB │ gzip: 148.67 kB
+✓ built in 1.75s
