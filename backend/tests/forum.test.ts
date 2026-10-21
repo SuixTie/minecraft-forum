@@ -280,13 +280,22 @@ test('Author filter returns only public topics by the selected player', async ()
   await a.get('/api/topics?author=invalid').expect(400);
 });
 test('Complaints support exactly one topic, message or user, no moderation endpoint', async () => {
-  await post(a, '/complaints', { target_type: 'topic', target_id: topic, reason: 'Спам' }).expect(
+  await post(b, '/complaints', { target_type: 'topic', target_id: topic, reason: 'Спам' }).expect(
     201,
   );
   await post(a, '/complaints', { target_type: 'message', target_id: reply, reason: 'Спам' }).expect(
     201,
   );
   await post(a, '/complaints', { target_type: 'user', target_id: bob, reason: 'Спам' }).expect(201);
+  await post(a, '/complaints', { target_type: 'topic', target_id: topic, reason: 'Спам' }).expect(
+    400,
+  );
+  await post(b, '/complaints', { target_type: 'message', target_id: reply, reason: 'Спам' }).expect(
+    400,
+  );
+  await post(a, '/complaints', { target_type: 'user', target_id: alice, reason: 'Спам' }).expect(
+    400,
+  );
   await post(a, '/complaints', { target_type: 'topic', target_id: 999999, reason: 'Спам' }).expect(
     404,
   );

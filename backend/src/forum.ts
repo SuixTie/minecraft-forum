@@ -458,20 +458,29 @@ router.post('/complaints', async (req, res) => {
     })
     .parse(req.body);
   const result = await serial(async (tx) => {
-    if (input.target_type === 'topic') await visibleTopic(tx, input.target_id);
+    const reporter_id = uid(req);
+    if (input.target_type === 'topic') {
+      const topic = await visibleTopic(tx, input.target_id);
+      if (topic.author_id === reporter_id) fail(400, 'Нельзя пожаловаться на собственную тему');
+    }
     if (input.target_type === 'message') {
       const m = await tx.message.findUnique({ where: { message_id: input.target_id } });
       if (!m || m.status !== 'visible') fail(404, 'Сообщение не найдено');
       await visibleTopic(tx, m.topic_id);
+      if (m.author_id === reporter_id) fail(400, 'Нельзя пожаловаться на собственное сообщение');
     }
-    if (
-      input.target_type === 'user' &&
-      !(await tx.user.findFirst({ where: { user_id: input.target_id, account_status: 'active' } }))
-    )
-      fail(404, 'Пользователь не найден');
+    if (input.target_type === 'user') {
+      if (input.target_id === reporter_id) fail(400, 'Нельзя пожаловаться на самого себя');
+      if (
+        !(await tx.user.findFirst({
+          where: { user_id: input.target_id, account_status: 'active' },
+        }))
+      )
+        fail(404, 'Пользователь не найден');
+    }
     return tx.complaint.create({
       data: {
-        reporter_id: uid(req),
+        reporter_id,
         reason: input.reason,
         explanation: input.explanation,
         [`target_${input.target_type}_id`]: input.target_id,

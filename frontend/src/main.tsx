@@ -229,23 +229,56 @@ function Pages({
   total,
   pageSize,
   onChange,
+  label = 'Страницы',
 }: {
   page: number;
   total: number;
   pageSize: number;
   onChange: (page: number) => void;
+  label?: string;
 }) {
   const max = Math.max(1, Math.ceil(total / pageSize));
+  const visiblePages = Array.from(
+    new Set(
+      max <= 7
+        ? Array.from({ length: max }, (_, index) => index + 1)
+        : [1, page - 1, page, page + 1, max].filter((value) => value >= 1 && value <= max),
+    ),
+  ).sort((a, b) => a - b);
   return max > 1 ? (
-    <nav className="pagination" aria-label="Страницы">
-      <button className="secondary" disabled={page <= 1} onClick={() => onChange(page - 1)}>
-        ← Назад
+    <nav className="pagination" aria-label={label}>
+      <button
+        className="secondary pagination-arrow"
+        aria-label="Предыдущая страница"
+        disabled={page <= 1}
+        onClick={() => onChange(page - 1)}
+      >
+        ←
       </button>
-      <span>
-        {page} из {max}
-      </span>
-      <button className="secondary" disabled={page >= max} onClick={() => onChange(page + 1)}>
-        Далее →
+      {visiblePages.map((value, index) => (
+        <React.Fragment key={value}>
+          {index > 0 && value - visiblePages[index - 1] > 1 && (
+            <span className="pagination-gap" aria-hidden="true">
+              …
+            </span>
+          )}
+          <button
+            className={value === page ? 'primary' : 'secondary'}
+            aria-label={`Страница ${value}`}
+            aria-current={value === page ? 'page' : undefined}
+            onClick={() => onChange(value)}
+          >
+            {value}
+          </button>
+        </React.Fragment>
+      ))}
+      <button
+        className="secondary pagination-arrow"
+        aria-label="Следующая страница"
+        disabled={page >= max}
+        onClick={() => onChange(page + 1)}
+      >
+        →
       </button>
     </nav>
   ) : null;
@@ -1667,7 +1700,7 @@ function MessageCard({
                         Удалить
                       </button>
                     )}
-                    <button onClick={() => setReport(true)}>Пожаловаться</button>
+                    {!own && <button onClick={() => setReport(true)}>Пожаловаться</button>}
                   </div>
                 </details>
               </div>
@@ -1846,7 +1879,9 @@ function TopicPage() {
                   </button>
                 </>
               )}
-              <button onClick={() => setReport(true)}>Пожаловаться</button>
+              {topic.author_id !== user?.user_id && (
+                <button onClick={() => setReport(true)}>Пожаловаться</button>
+              )}
             </div>
           </details>
         </div>
@@ -1862,6 +1897,7 @@ function TopicPage() {
           </section>
           <Pages
             {...data}
+            label="Страницы ответов"
             onChange={(page) => {
               const p = new URLSearchParams();
               p.set('page', String(page));
@@ -2043,64 +2079,165 @@ function EditProfile({
     [bio, setBio] = useState(user.bio || ''),
     [avatar, setAvatar] = useState<string | null | undefined>(),
     [preview, setPreview] = useState(user.avatar_url),
+    [cropFile, setCropFile] = useState<File | null>(null),
+    [cropUrl, setCropUrl] = useState<string | null>(null),
+    [cropZoom, setCropZoom] = useState(1),
+    [cropX, setCropX] = useState(50),
+    [cropY, setCropY] = useState(50),
     [error, setError] = useState(''),
     [busy, setBusy] = useState(false),
     [uploading, setUploading] = useState(false);
-  async function upload(file?: File) {
+  useEffect(
+    () => () => {
+      if (cropUrl) URL.revokeObjectURL(cropUrl);
+    },
+    [cropUrl],
+  );
+  function chooseAvatar(file?: File) {
     if (!file) return;
-    setUploading(true);
     setError('');
-    try {
-      if (file.size > 10 * 1024 * 1024) throw new Error('Максимум 10 МБ');
-      const f = new FormData();
-      f.append('file', file);
-      const result = await api<Upload>('/uploads', { method: 'POST', body: f });
-      if (!result.file_type.startsWith('image/')) throw new Error('Выберите изображение');
-      setAvatar(result.upload_id);
-      setPreview(result.url);
-    } catch (e) {
-      setError((e as Error).message);
-    } finally {
-      setUploading(false);
-    }
+    if (file.size > 10 * 1024 * 1024) return setError('Максимум 10 МБ');
+    if (!file.type.startsWith('image/')) return setError('Выберите изображение');
+    if (cropUrl) URL.revokeObjectURL(cropUrl);
+    const url = URL.createObjectURL(file);
+    setCropFile(file);
+    setCropUrl(url);
+    setPreview(url);
+    setCropZoom(1);
+    setCropX(50);
+    setCropY(50);
+  }
+  async function croppedAvatar(file: File) {
+    const source = await createImageBitmap(file);
+    const size = 512;
+    const canvas = document.createElement('canvas');
+    canvas.width = size;
+    canvas.height = size;
+    const ctx = canvas.getContext('2d');
+    if (!ctx) throw new Error('Не удалось подготовить миниатюру');
+    const base = Math.max(size / source.width, size / source.height);
+    const scale = base * cropZoom;
+    const width = source.width * scale;
+    const height = source.height * scale;
+    const left = -(width - size) * (cropX / 100);
+    const top = -(height - size) * (cropY / 100);
+    ctx.drawImage(source, left, top, width, height);
+    source.close();
+    const blob = await new Promise<Blob>((resolve, reject) =>
+      canvas.toBlob(
+        (value) => (value ? resolve(value) : reject(new Error('Не удалось создать миниатюру'))),
+        'image/webp',
+        0.9,
+      ),
+    );
+    return new File([blob], 'avatar.webp', { type: 'image/webp' });
+  }
+  async function uploadAvatar(file: File) {
+    const f = new FormData();
+    f.append('file', await croppedAvatar(file));
+    const result = await api<Upload>('/uploads', { method: 'POST', body: f });
+    return result;
   }
   async function save(e: React.FormEvent) {
     e.preventDefault();
     setBusy(true);
+    setUploading(!!cropFile);
     setError('');
     try {
-      onSave(await api<User>('/me', json('PATCH', { username, bio, avatar_upload_id: avatar })));
+      let avatarId = avatar;
+      if (cropFile) {
+        const result = await uploadAvatar(cropFile);
+        avatarId = result.upload_id;
+        setAvatar(result.upload_id);
+        setPreview(result.url);
+      }
+      onSave(await api<User>('/me', json('PATCH', { username, bio, avatar_upload_id: avatarId })));
     } catch (e) {
       setError((e as Error).message);
     } finally {
       setBusy(false);
+      setUploading(false);
     }
   }
   const form = (
     <form onSubmit={save}>
       <ErrorBox error={error} />
       <div className="avatar-editor">
-        <Avatar user={{ ...user, avatar_url: preview }} size="large" />
+        {cropUrl ? (
+          <div className="avatar-crop-preview" aria-label="Предпросмотр миниатюры">
+            <img
+              src={cropUrl}
+              alt=""
+              style={{
+                objectPosition: `${cropX}% ${cropY}%`,
+                transform: `scale(${cropZoom})`,
+              }}
+            />
+          </div>
+        ) : (
+          <Avatar user={{ ...user, avatar_url: preview }} size="large" />
+        )}
         <label>
-          Аватар
+          Изображение профиля
           <input
             type="file"
-            accept=".png,.jpg,.jpeg,.gif,.webp"
+            accept=".png,.jpg,.jpeg,.webp"
             disabled={uploading || busy}
-            onChange={(e) => upload(e.target.files?.[0])}
+            onChange={(e) => chooseAvatar(e.target.files?.[0])}
           />
         </label>
         <button
           className="text-button"
           type="button"
+          disabled={!preview && !cropUrl}
           onClick={() => {
             setAvatar(null);
             setPreview(null);
+            setCropFile(null);
+            if (cropUrl) URL.revokeObjectURL(cropUrl);
+            setCropUrl(null);
           }}
         >
-          Убрать
+          Удалить аватар
         </button>
       </div>
+      {cropUrl && (
+        <fieldset className="avatar-crop-controls">
+          <legend>Настройка миниатюры</legend>
+          <label>
+            Масштаб
+            <input
+              type="range"
+              min="1"
+              max="3"
+              step="0.05"
+              value={cropZoom}
+              onChange={(e) => setCropZoom(Number(e.target.value))}
+            />
+          </label>
+          <label>
+            По горизонтали
+            <input
+              type="range"
+              min="0"
+              max="100"
+              value={cropX}
+              onChange={(e) => setCropX(Number(e.target.value))}
+            />
+          </label>
+          <label>
+            По вертикали
+            <input
+              type="range"
+              min="0"
+              max="100"
+              value={cropY}
+              onChange={(e) => setCropY(Number(e.target.value))}
+            />
+          </label>
+          <p className="muted">Кадрирование применится при сохранении профиля.</p>
+        </fieldset>
+      )}
       <label>
         Ник
         <input
