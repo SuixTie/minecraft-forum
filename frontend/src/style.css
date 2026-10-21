@@ -2516,6 +2516,16 @@ main#main {
 .message-list {
   max-width: 902px;
 }
+.thread-toggle {
+  margin-top: 16px;
+  min-height: 44px;
+  gap: 8px;
+  text-align: left;
+}
+.thread-toggle:focus-visible {
+  outline: 2px solid currentColor;
+  outline-offset: 3px;
+}
 .message-card {
   border: 0;
   border-bottom: 1px solid #ddd;

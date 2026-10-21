@@ -1502,6 +1502,9 @@ function MessageCard({
   closed,
   onReply,
   onChange,
+  replyCount,
+  expanded,
+  onToggleReplies,
 }: {
   message: Message;
   depth: number;
@@ -1509,6 +1512,9 @@ function MessageCard({
   closed: boolean;
   onReply: (m: Message) => void;
   onChange: () => void;
+  replyCount: number;
+  expanded: boolean;
+  onToggleReplies: () => void;
 }) {
   const { user } = useContext(Auth),
     toast = useContext(Toast),
@@ -1549,9 +1555,9 @@ function MessageCard({
             </div>
             {message.parent_message_id && (
               <p className="reply-context">
-                <a href={'#message-' + message.parent_message_id}>
+                <Link to={`?message=${message.parent_message_id}`}>
                   <Icon name="reply" /> Ответ на сообщение #{message.parent_message_id}
-                </a>
+                </Link>
               </p>
             )}
             {editing ? (
@@ -1709,6 +1715,17 @@ function MessageCard({
         ) : (
           <p>Сообщение удалено. Ответы сохранены.</p>
         )}
+        {replyCount > 0 && (
+          <button
+            className="text-button thread-toggle"
+            aria-expanded={expanded}
+            aria-controls={'replies-' + message.message_id}
+            onClick={onToggleReplies}
+          >
+            <span aria-hidden="true">{expanded ? '▾' : '▸'}</span>
+            {expanded ? 'Свернуть ответы' : 'Показать ответы'} ({replyCount})
+          </button>
+        )}
       </article>
       {report && <Report type="message" id={message.message_id} onClose={() => setReport(false)} />}
     </>
@@ -1723,6 +1740,7 @@ function TopicPage() {
     [rev, setRev] = useState(0),
     [report, setReport] = useState(false),
     [reply, setReply] = useState<Message | null>(null),
+    [expandedMessages, setExpandedMessages] = useState<Set<number>>(new Set()),
     [busy, setBusy] = useState(false);
   const composer = useRef<HTMLDivElement>(null),
     target = params.get('message');
@@ -1731,6 +1749,20 @@ function TopicPage() {
     rev,
   );
   const refresh = useCallback(() => setRev((v) => v + 1), []);
+  useEffect(() => {
+    setExpandedMessages(new Set());
+  }, [id]);
+  useEffect(() => {
+    if (!data || !target) return;
+    const messages = new Map(data.messages.map((m) => [m.message_id, m]));
+    const ancestors: number[] = [];
+    let parent = messages.get(Number(target))?.parent_message_id;
+    while (parent && !ancestors.includes(parent)) {
+      ancestors.push(parent);
+      parent = messages.get(parent)?.parent_message_id;
+    }
+    if (ancestors.length) setExpandedMessages((previous) => new Set([...previous, ...ancestors]));
+  }, [data, target]);
   useEffect(() => {
     let current = true;
     if (target)
@@ -1785,6 +1817,16 @@ function TopicPage() {
     a.push(m);
     byParent.set(m.parent_message_id, a);
   }
+  const replyCounts = new Map<number, number>();
+  function countReplies(messageId: number): number {
+    if (replyCounts.has(messageId)) return replyCounts.get(messageId)!;
+    const count = (byParent.get(messageId) || []).reduce(
+      (total, child) => total + 1 + countReplies(child.message_id),
+      0,
+    );
+    replyCounts.set(messageId, count);
+    return count;
+  }
   function tree(parent: number | null, depth = 0): React.ReactNode {
     return (byParent.get(parent) || []).map((m) => (
       <React.Fragment key={m.message_id}>
@@ -1793,6 +1835,16 @@ function TopicPage() {
           depth={depth}
           initialId={data!.initial_message_id}
           closed={closed}
+          replyCount={countReplies(m.message_id)}
+          expanded={expandedMessages.has(m.message_id)}
+          onToggleReplies={() =>
+            setExpandedMessages((previous) => {
+              const next = new Set(previous);
+              if (next.has(m.message_id)) next.delete(m.message_id);
+              else next.add(m.message_id);
+              return next;
+            })
+          }
           onChange={refresh}
           onReply={(m) => {
             setReply(m);
@@ -1802,7 +1854,11 @@ function TopicPage() {
             );
           }}
         />
-        {tree(m.message_id, depth + 1)}
+        {countReplies(m.message_id) > 0 && (
+          <div id={'replies-' + m.message_id} hidden={!expandedMessages.has(m.message_id)}>
+            {expandedMessages.has(m.message_id) && tree(m.message_id, depth + 1)}
+          </div>
+        )}
       </React.Fragment>
     ));
   }
