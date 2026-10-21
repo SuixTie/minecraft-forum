@@ -2087,6 +2087,7 @@ function EditProfile({
     [error, setError] = useState(''),
     [busy, setBusy] = useState(false),
     [uploading, setUploading] = useState(false);
+  const cropPreview = useRef<HTMLImageElement>(null);
   useEffect(
     () => () => {
       if (cropUrl) URL.revokeObjectURL(cropUrl);
@@ -2107,14 +2108,16 @@ function EditProfile({
     setCropX(50);
     setCropY(50);
   }
-  async function croppedAvatar(file: File) {
-    const sourceUrl = URL.createObjectURL(file);
-    const source = await new Promise<HTMLImageElement>((resolve, reject) => {
-      const image = new Image();
-      image.onload = () => resolve(image);
-      image.onerror = () => reject(new Error('Не удалось прочитать изображение'));
-      image.src = sourceUrl;
-    }).finally(() => URL.revokeObjectURL(sourceUrl));
+  async function croppedAvatar() {
+    const source = cropPreview.current;
+    if (!source) throw new Error('Выберите изображение');
+    if (!source.complete || !source.naturalWidth) {
+      try {
+        await source.decode();
+      } catch {
+        throw new Error('Не удалось прочитать изображение');
+      }
+    }
     const size = 512;
     const canvas = document.createElement('canvas');
     canvas.width = size;
@@ -2137,9 +2140,9 @@ function EditProfile({
     );
     return new File([blob], 'avatar.webp', { type: 'image/webp' });
   }
-  async function uploadAvatar(file: File) {
+  async function uploadAvatar() {
     const f = new FormData();
-    f.append('file', await croppedAvatar(file));
+    f.append('file', await croppedAvatar());
     const result = await api<Upload>('/uploads', { method: 'POST', body: f });
     return result;
   }
@@ -2151,7 +2154,7 @@ function EditProfile({
     try {
       let avatarId = avatar;
       if (cropFile) {
-        const result = await uploadAvatar(cropFile);
+        const result = await uploadAvatar();
         avatarId = result.upload_id;
         setAvatar(result.upload_id);
         setPreview(result.url);
@@ -2171,6 +2174,7 @@ function EditProfile({
         {cropUrl ? (
           <div className="avatar-crop-preview" aria-label="Предпросмотр миниатюры">
             <img
+              ref={cropPreview}
               src={cropUrl}
               alt=""
               style={{
