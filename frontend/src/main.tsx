@@ -2108,21 +2108,26 @@ function EditProfile({
     setCropY(50);
   }
   async function croppedAvatar(file: File) {
-    const source = await createImageBitmap(file);
+    const sourceUrl = URL.createObjectURL(file);
+    const source = await new Promise<HTMLImageElement>((resolve, reject) => {
+      const image = new Image();
+      image.onload = () => resolve(image);
+      image.onerror = () => reject(new Error('Не удалось прочитать изображение'));
+      image.src = sourceUrl;
+    }).finally(() => URL.revokeObjectURL(sourceUrl));
     const size = 512;
     const canvas = document.createElement('canvas');
     canvas.width = size;
     canvas.height = size;
     const ctx = canvas.getContext('2d');
     if (!ctx) throw new Error('Не удалось подготовить миниатюру');
-    const base = Math.max(size / source.width, size / source.height);
+    const base = Math.max(size / source.naturalWidth, size / source.naturalHeight);
     const scale = base * cropZoom;
-    const width = source.width * scale;
-    const height = source.height * scale;
+    const width = source.naturalWidth * scale;
+    const height = source.naturalHeight * scale;
     const left = -(width - size) * (cropX / 100);
     const top = -(height - size) * (cropY / 100);
     ctx.drawImage(source, left, top, width, height);
-    source.close();
     const blob = await new Promise<Blob>((resolve, reject) =>
       canvas.toBlob(
         (value) => (value ? resolve(value) : reject(new Error('Не удалось создать миниатюру'))),
