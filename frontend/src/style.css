@@ -280,7 +280,16 @@ button.primary:hover:not(:disabled) {
   min-width: 0;
 }
 .global-search input:focus-visible {
-  outline-offset: -3px;
+  /* This input belongs to one composite control; focus its outer frame. */
+  outline: none;
+}
+.global-search:focus-within {
+  outline: 2px solid #303030;
+  outline-offset: 2px;
+  border-color: #303030;
+}
+.global-search button:focus-visible {
+  outline-offset: -4px;
 }
 .header-actions {
   display: flex;
@@ -635,6 +644,9 @@ main {
 .topic-bottom > a {
   color: #535353;
   font-weight: 600;
+  min-width: 0;
+  max-width: 100%;
+  overflow-wrap: anywhere;
 }
 .tag {
   font-size: 14px;
@@ -737,6 +749,13 @@ main {
   font-size: 14px;
   font-weight: 600;
   min-height: 44px;
+  min-width: 0;
+  max-width: 100%;
+  overflow-wrap: anywhere;
+}
+.user-link > span:not(.avatar) {
+  min-width: 0;
+  overflow-wrap: anywhere;
 }
 .user-link:hover {
   text-decoration: underline;
@@ -2064,11 +2083,22 @@ h3 {
 .global-search input {
   background: transparent;
   color: #303030;
-  padding: 0;
+  padding: 8px 4px;
+  flex: 1 1 0%;
+  width: 0;
   min-width: 0;
   height: 42px;
   min-height: 42px;
+  line-height: 24px;
   font-size: 16px;
+}
+.global-search input:not(:focus),
+.search-page-form input:not(:focus),
+.filters input:not(:focus) {
+  text-overflow: ellipsis;
+}
+.global-search > span {
+  flex: 0 0 auto;
 }
 .global-search .icon {
   width: 36px;
@@ -2181,6 +2211,13 @@ main#main {
 }
 .page-heading p {
   margin-top: 8px;
+}
+.page-heading p:last-child {
+  margin-bottom: 0;
+}
+.page-heading + .panel.padded {
+  /* The heading already provides the section gap. Do not add it twice. */
+  padding-top: 0;
 }
 .page-heading .primary {
   align-self: center;
@@ -2364,7 +2401,8 @@ main#main {
 }
 .tabs button,
 .tabs a {
-  height: 44px;
+  height: auto;
+  min-height: 44px;
   min-width: 174px;
   padding: 10px 16px;
   display: inline-flex;
@@ -2689,14 +2727,14 @@ main#main {
   font-size: 14px;
 }
 .profile-bio {
-  margin: -38px 32px 56px 180px;
+  margin: 0 32px 24px 180px;
   color: #666;
   max-width: 720px;
   white-space: pre-wrap;
   overflow-wrap: anywhere;
 }
 .profile-tabs {
-  margin-top: 32px;
+  margin-top: 0;
 }
 .settings-layout {
   display: grid;
@@ -2915,7 +2953,7 @@ select[aria-invalid='true'] {
     grid-template-columns: minmax(0, 1fr) 260px;
   }
   .profile-bio {
-    margin: 0 32px 32px 180px;
+    margin: 0 32px 24px 180px;
   }
   .profile-card {
     flex-wrap: wrap;
@@ -3126,13 +3164,19 @@ select[aria-invalid='true'] {
     min-width: 0;
     flex: 1;
     justify-content: center;
-    padding: 8px;
+    padding: 8px 4px;
     font-size: 14px;
     gap: 8px;
   }
   .tabs .ui-icon {
     width: 18px;
     height: 18px;
+  }
+  .profile-tabs > button,
+  .profile-tabs > a {
+    flex: 0 0 auto;
+    padding: 8px;
+    white-space: nowrap;
   }
   .topic-header h1 {
     font-size: 24px;
@@ -3276,7 +3320,7 @@ select[aria-invalid='true'] {
     margin: 0;
   }
   .profile-bio {
-    margin: 16px 0 32px;
+    margin: 16px 0 24px;
   }
   .settings-layout {
     display: block;

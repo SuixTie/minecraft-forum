@@ -1,0 +1,914 @@
+{
+  "viewportWidths": [
+    320,
+    768,
+    1024,
+    1440
+  ],
+  "height": 1000,
+  "fullRouteAudit": {
+    "mode": "after",
+    "rows": [
+      {
+        "width": 320,
+        "name": "home",
+        "client": 320,
+        "scroll": 320,
+        "issues": []
+      },
+      {
+        "width": 320,
+        "name": "forum",
+        "client": 320,
+        "scroll": 320,
+        "issues": []
+      },
+      {
+        "width": 320,
+        "name": "categories",
+        "client": 320,
+        "scroll": 320,
+        "issues": []
+      },
+      {
+        "width": 320,
+        "name": "category",
+        "client": 320,
+        "scroll": 320,
+        "issues": []
+      },
+      {
+        "width": 320,
+        "name": "topic",
+        "client": 320,
+        "scroll": 320,
+        "issues": []
+      },
+      {
+        "width": 320,
+        "name": "new",
+        "client": 320,
+        "scroll": 320,
+        "issues": []
+      },
+      {
+        "width": 320,
+        "name": "profile",
+        "client": 320,
+        "scroll": 320,
+        "issues": []
+      },
+      {
+        "width": 320,
+        "name": "user",
+        "client": 320,
+        "scroll": 320,
+        "issues": []
+      },
+      {
+        "width": 320,
+        "name": "search",
+        "client": 320,
+        "scroll": 320,
+        "issues": []
+      },
+      {
+        "width": 320,
+        "name": "search-results",
+        "client": 320,
+        "scroll": 320,
+        "issues": []
+      },
+      {
+        "width": 320,
+        "name": "search-messages",
+        "client": 320,
+        "scroll": 320,
+        "issues": []
+      },
+      {
+        "width": 320,
+        "name": "search-users",
+        "client": 320,
+        "scroll": 320,
+        "issues": []
+      },
+      {
+        "width": 320,
+        "name": "settings",
+        "client": 320,
+        "scroll": 320,
+        "issues": []
+      },
+      {
+        "width": 320,
+        "name": "notifications",
+        "client": 320,
+        "scroll": 320,
+        "issues": []
+      },
+      {
+        "width": 320,
+        "name": "bookmarks",
+        "client": 320,
+        "scroll": 320,
+        "issues": []
+      },
+      {
+        "width": 320,
+        "name": "help",
+        "client": 320,
+        "scroll": 320,
+        "issues": []
+      },
+      {
+        "width": 320,
+        "name": "search-focus",
+        "padding": "8px 4px",
+        "outline": "rgb(48, 48, 48) none 3px",
+        "outlineOffset": "3px",
+        "parentOutline": "rgb(48, 48, 48) solid 2px",
+        "parentHeight": 44
+      },
+      {
+        "width": 768,
+        "name": "home",
+        "client": 768,
+        "scroll": 768,
+        "issues": []
+      },
+      {
+        "width": 768,
+        "name": "forum",
+        "client": 768,
+        "scroll": 768,
+        "issues": []
+      },
+      {
+        "width": 768,
+        "name": "categories",
+        "client": 768,
+        "scroll": 768,
+        "issues": []
+      },
+      {
+        "width": 768,
+        "name": "category",
+        "client": 768,
+        "scroll": 768,
+        "issues": []
+      },
+      {
+        "width": 768,
+        "name": "topic",
+        "client": 768,
+        "scroll": 768,
+        "issues": []
+      },
+      {
+        "width": 768,
+        "name": "new",
+        "client": 768,
+        "scroll": 768,
+        "issues": []
+      },
+      {
+        "width": 768,
+        "name": "profile",
+        "client": 768,
+        "scroll": 768,
+        "issues": []
+      },
+      {
+        "width": 768,
+        "name": "user",
+        "client": 768,
+        "scroll": 768,
+        "issues": []
+      },
+      {
+        "width": 768,
+        "name": "search",
+        "client": 768,
+        "scroll": 768,
+        "issues": []
+      },
+      {
+        "width": 768,
+        "name": "search-results",
+        "client": 768,
+        "scroll": 768,
+        "issues": []
+      },
+      {
+        "width": 768,
+        "name": "search-messages",
+        "client": 768,
+        "scroll": 768,
+        "issues": []
+      },
+      {
+        "width": 768,
+        "name": "search-users",
+        "client": 768,
+        "scroll": 768,
+        "issues": []
+      },
+      {
+        "width": 768,
+        "name": "settings",
+        "client": 768,
+        "scroll": 768,
+        "issues": []
+      },
+      {
+        "width": 768,
+        "name": "notifications",
+        "client": 768,
+        "scroll": 768,
+        "issues": []
+      },
+      {
+        "width": 768,
+        "name": "bookmarks",
+        "client": 768,
+        "scroll": 768,
+        "issues": []
+      },
+      {
+        "width": 768,
+        "name": "help",
+        "client": 768,
+        "scroll": 768,
+        "issues": []
+      },
+      {
+        "width": 768,
+        "name": "search-focus",
+        "padding": "8px 4px",
+        "outline": "rgb(48, 48, 48) none 3px",
+        "outlineOffset": "3px",
+        "parentOutline": "rgb(48, 48, 48) solid 2px",
+        "parentHeight": 44
+      },
+      {
+        "width": 1024,
+        "name": "home",
+        "client": 1024,
+        "scroll": 1024,
+        "issues": []
+      },
+      {
+        "width": 1024,
+        "name": "forum",
+        "client": 1024,
+        "scroll": 1024,
+        "issues": []
+      },
+      {
+        "width": 1024,
+        "name": "categories",
+        "client": 1024,
+        "scroll": 1024,
+        "issues": []
+      },
+      {
+        "width": 1024,
+        "name": "category",
+        "client": 1024,
+        "scroll": 1024,
+        "issues": []
+      },
+      {
+        "width": 1024,
+        "name": "topic",
+        "client": 1024,
+        "scroll": 1024,
+        "issues": []
+      },
+      {
+        "width": 1024,
+        "name": "new",
+        "client": 1024,
+        "scroll": 1024,
+        "issues": []
+      },
+      {
+        "width": 1024,
+        "name": "profile",
+        "client": 1024,
+        "scroll": 1024,
+        "issues": []
+      },
+      {
+        "width": 1024,
+        "name": "user",
+        "client": 1024,
+        "scroll": 1024,
+        "issues": []
+      },
+      {
+        "width": 1024,
+        "name": "search",
+        "client": 1024,
+        "scroll": 1024,
+        "issues": []
+      },
+      {
+        "width": 1024,
+        "name": "search-results",
+        "client": 1024,
+        "scroll": 1024,
+        "issues": []
+      },
+      {
+        "width": 1024,
+        "name": "search-messages",
+        "client": 1024,
+        "scroll": 1024,
+        "issues": []
+      },
+      {
+        "width": 1024,
+        "name": "search-users",
+        "client": 1024,
+        "scroll": 1024,
+        "issues": []
+      },
+      {
+        "width": 1024,
+        "name": "settings",
+        "client": 1024,
+        "scroll": 1024,
+        "issues": []
+      },
+      {
+        "width": 1024,
+        "name": "notifications",
+        "client": 1024,
+        "scroll": 1024,
+        "issues": []
+      },
+      {
+        "width": 1024,
+        "name": "bookmarks",
+        "client": 1024,
+        "scroll": 1024,
+        "issues": []
+      },
+      {
+        "width": 1024,
+        "name": "help",
+        "client": 1024,
+        "scroll": 1024,
+        "issues": []
+      },
+      {
+        "width": 1024,
+        "name": "search-focus",
+        "padding": "8px 4px",
+        "outline": "rgb(48, 48, 48) none 3px",
+        "outlineOffset": "3px",
+        "parentOutline": "rgb(48, 48, 48) solid 2px",
+        "parentHeight": 44
+      },
+      {
+        "width": 1440,
+        "name": "home",
+        "client": 1440,
+        "scroll": 1440,
+        "issues": []
+      },
+      {
+        "width": 1440,
+        "name": "forum",
+        "client": 1440,
+        "scroll": 1440,
+        "issues": []
+      },
+      {
+        "width": 1440,
+        "name": "categories",
+        "client": 1440,
+        "scroll": 1440,
+        "issues": []
+      },
+      {
+        "width": 1440,
+        "name": "category",
+        "client": 1440,
+        "scroll": 1440,
+        "issues": []
+      },
+      {
+        "width": 1440,
+        "name": "topic",
+        "client": 1440,
+        "scroll": 1440,
+        "issues": []
+      },
+      {
+        "width": 1440,
+        "name": "new",
+        "client": 1440,
+        "scroll": 1440,
+        "issues": []
+      },
+      {
+        "width": 1440,
+        "name": "profile",
+        "client": 1440,
+        "scroll": 1440,
+        "issues": []
+      },
+      {
+        "width": 1440,
+        "name": "user",
+        "client": 1440,
+        "scroll": 1440,
+        "issues": []
+      },
+      {
+        "width": 1440,
+        "name": "search",
+        "client": 1440,
+        "scroll": 1440,
+        "issues": []
+      },
+      {
+        "width": 1440,
+        "name": "search-results",
+        "client": 1440,
+        "scroll": 1440,
+        "issues": []
+      },
+      {
+        "width": 1440,
+        "name": "search-messages",
+        "client": 1440,
+        "scroll": 1440,
+        "issues": []
+      },
+      {
+        "width": 1440,
+        "name": "search-users",
+        "client": 1440,
+        "scroll": 1440,
+        "issues": []
+      },
+      {
+        "width": 1440,
+        "name": "settings",
+        "client": 1440,
+        "scroll": 1440,
+        "issues": []
+      },
+      {
+        "width": 1440,
+        "name": "notifications",
+        "client": 1440,
+        "scroll": 1440,
+        "issues": []
+      },
+      {
+        "width": 1440,
+        "name": "bookmarks",
+        "client": 1440,
+        "scroll": 1440,
+        "issues": []
+      },
+      {
+        "width": 1440,
+        "name": "help",
+        "client": 1440,
+        "scroll": 1440,
+        "issues": []
+      },
+      {
+        "width": 1440,
+        "name": "search-focus",
+        "padding": "8px 4px",
+        "outline": "rgb(48, 48, 48) none 3px",
+        "outlineOffset": "3px",
+        "parentOutline": "rgb(48, 48, 48) solid 2px",
+        "parentHeight": 44
+      },
+      {
+        "width": 320,
+        "name": "login",
+        "client": 320,
+        "scroll": 320
+      },
+      {
+        "width": 320,
+        "name": "registration",
+        "client": 320,
+        "scroll": 320
+      },
+      {
+        "width": 768,
+        "name": "login",
+        "client": 768,
+        "scroll": 768
+      },
+      {
+        "width": 768,
+        "name": "registration",
+        "client": 768,
+        "scroll": 768
+      },
+      {
+        "width": 1024,
+        "name": "login",
+        "client": 1024,
+        "scroll": 1024
+      },
+      {
+        "width": 1024,
+        "name": "registration",
+        "client": 1024,
+        "scroll": 1024
+      },
+      {
+        "width": 1440,
+        "name": "login",
+        "client": 1440,
+        "scroll": 1440
+      },
+      {
+        "width": 1440,
+        "name": "registration",
+        "client": 1440,
+        "scroll": 1440
+      }
+    ],
+    "errors": []
+  },
+  "finalSpacingRecheck": {
+    "mode": "touchup",
+    "rows": [
+      {
+        "width": 320,
+        "name": "category",
+        "client": 320,
+        "scroll": 320,
+        "issues": []
+      },
+      {
+        "width": 320,
+        "name": "new",
+        "client": 320,
+        "scroll": 320,
+        "issues": []
+      },
+      {
+        "width": 320,
+        "name": "profile",
+        "client": 320,
+        "scroll": 320,
+        "issues": []
+      },
+      {
+        "width": 320,
+        "name": "user",
+        "client": 320,
+        "scroll": 320,
+        "issues": []
+      },
+      {
+        "width": 320,
+        "name": "help",
+        "client": 320,
+        "scroll": 320,
+        "issues": []
+      },
+      {
+        "width": 320,
+        "name": "search-focus",
+        "padding": "8px 4px",
+        "outline": "rgb(48, 48, 48) none 3px",
+        "outlineOffset": "3px",
+        "parentOutline": "rgb(48, 48, 48) solid 2px",
+        "parentHeight": 44
+      },
+      {
+        "width": 768,
+        "name": "category",
+        "client": 768,
+        "scroll": 768,
+        "issues": []
+      },
+      {
+        "width": 768,
+        "name": "new",
+        "client": 768,
+        "scroll": 768,
+        "issues": []
+      },
+      {
+        "width": 768,
+        "name": "profile",
+        "client": 768,
+        "scroll": 768,
+        "issues": []
+      },
+      {
+        "width": 768,
+        "name": "user",
+        "client": 768,
+        "scroll": 768,
+        "issues": []
+      },
+      {
+        "width": 768,
+        "name": "help",
+        "client": 768,
+        "scroll": 768,
+        "issues": []
+      },
+      {
+        "width": 768,
+        "name": "search-focus",
+        "padding": "8px 4px",
+        "outline": "rgb(48, 48, 48) none 3px",
+        "outlineOffset": "3px",
+        "parentOutline": "rgb(48, 48, 48) solid 2px",
+        "parentHeight": 44
+      },
+      {
+        "width": 1024,
+        "name": "category",
+        "client": 1024,
+        "scroll": 1024,
+        "issues": []
+      },
+      {
+        "width": 1024,
+        "name": "new",
+        "client": 1024,
+        "scroll": 1024,
+        "issues": []
+      },
+      {
+        "width": 1024,
+        "name": "profile",
+        "client": 1024,
+        "scroll": 1024,
+        "issues": []
+      },
+      {
+        "width": 1024,
+        "name": "user",
+        "client": 1024,
+        "scroll": 1024,
+        "issues": []
+      },
+      {
+        "width": 1024,
+        "name": "help",
+        "client": 1024,
+        "scroll": 1024,
+        "issues": []
+      },
+      {
+        "width": 1024,
+        "name": "search-focus",
+        "padding": "8px 4px",
+        "outline": "rgb(48, 48, 48) none 3px",
+        "outlineOffset": "3px",
+        "parentOutline": "rgb(48, 48, 48) solid 2px",
+        "parentHeight": 44
+      },
+      {
+        "width": 1440,
+        "name": "category",
+        "client": 1440,
+        "scroll": 1440,
+        "issues": []
+      },
+      {
+        "width": 1440,
+        "name": "new",
+        "client": 1440,
+        "scroll": 1440,
+        "issues": []
+      },
+      {
+        "width": 1440,
+        "name": "profile",
+        "client": 1440,
+        "scroll": 1440,
+        "issues": []
+      },
+      {
+        "width": 1440,
+        "name": "user",
+        "client": 1440,
+        "scroll": 1440,
+        "issues": []
+      },
+      {
+        "width": 1440,
+        "name": "help",
+        "client": 1440,
+        "scroll": 1440,
+        "issues": []
+      },
+      {
+        "width": 1440,
+        "name": "search-focus",
+        "padding": "8px 4px",
+        "outline": "rgb(48, 48, 48) none 3px",
+        "outlineOffset": "3px",
+        "parentOutline": "rgb(48, 48, 48) solid 2px",
+        "parentHeight": 44
+      }
+    ],
+    "errors": []
+  },
+  "longContentStress": [
+    {
+      "name": "profile",
+      "width": 320,
+      "client": 320,
+      "scroll": 320,
+      "escaped": []
+    },
+    {
+      "name": "topic",
+      "width": 320,
+      "client": 320,
+      "scroll": 320,
+      "escaped": []
+    },
+    {
+      "name": "search",
+      "width": 320,
+      "client": 320,
+      "scroll": 320,
+      "escaped": []
+    },
+    {
+      "name": "settings",
+      "width": 320,
+      "client": 320,
+      "scroll": 320,
+      "escaped": []
+    },
+    {
+      "name": "search-users",
+      "width": 320,
+      "client": 320,
+      "scroll": 320,
+      "escaped": []
+    },
+    {
+      "name": "profile",
+      "width": 768,
+      "client": 768,
+      "scroll": 768,
+      "escaped": []
+    },
+    {
+      "name": "topic",
+      "width": 768,
+      "client": 768,
+      "scroll": 768,
+      "escaped": []
+    },
+    {
+      "name": "search",
+      "width": 768,
+      "client": 768,
+      "scroll": 768,
+      "escaped": []
+    },
+    {
+      "name": "settings",
+      "width": 768,
+      "client": 768,
+      "scroll": 768,
+      "escaped": []
+    },
+    {
+      "name": "search-users",
+      "width": 768,
+      "client": 768,
+      "scroll": 768,
+      "escaped": []
+    },
+    {
+      "name": "profile",
+      "width": 1024,
+      "client": 1024,
+      "scroll": 1024,
+      "escaped": []
+    },
+    {
+      "name": "topic",
+      "width": 1024,
+      "client": 1024,
+      "scroll": 1024,
+      "escaped": []
+    },
+    {
+      "name": "search",
+      "width": 1024,
+      "client": 1024,
+      "scroll": 1024,
+      "escaped": []
+    },
+    {
+      "name": "settings",
+      "width": 1024,
+      "client": 1024,
+      "scroll": 1024,
+      "escaped": []
+    },
+    {
+      "name": "search-users",
+      "width": 1024,
+      "client": 1024,
+      "scroll": 1024,
+      "escaped": []
+    },
+    {
+      "name": "profile",
+      "width": 1440,
+      "client": 1440,
+      "scroll": 1440,
+      "escaped": []
+    },
+    {
+      "name": "topic",
+      "width": 1440,
+      "client": 1440,
+      "scroll": 1440,
+      "escaped": []
+    },
+    {
+      "name": "search",
+      "width": 1440,
+      "client": 1440,
+      "scroll": 1440,
+      "escaped": []
+    },
+    {
+      "name": "settings",
+      "width": 1440,
+      "client": 1440,
+      "scroll": 1440,
+      "escaped": []
+    },
+    {
+      "name": "search-users",
+      "width": 1440,
+      "client": 1440,
+      "scroll": 1440,
+      "escaped": []
+    }
+  ],
+  "backendTests": {
+    "passed": 28,
+    "failed": 0
+  },
+  "scope": "Geometry checks, focus state, rendered screenshots and limited label/color-contrast checks; not a complete WCAG audit.",
+  "searchAndLimitedAccessibility": [
+    {
+      "width": 320,
+      "headerSearchSubmit": "passed",
+      "violations": [],
+      "passes": [
+        "color-contrast",
+        "label"
+      ]
+    },
+    {
+      "width": 768,
+      "headerSearchSubmit": "passed",
+      "violations": [],
+      "passes": [
+        "color-contrast",
+        "label"
+      ]
+    },
+    {
+      "width": 1024,
+      "headerSearchSubmit": "passed",
+      "violations": [],
+      "passes": [
+        "color-contrast",
+        "label"
+      ]
+    },
+    {
+      "width": 1440,
+      "headerSearchSubmit": "passed",
+      "violations": [],
+      "passes": [
+        "color-contrast",
+        "label"
+      ]
+    }
+  ]
+}
