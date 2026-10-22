@@ -1,0 +1,24 @@
+{
+  "checks": [
+    "title error localized, described, focused",
+    "category error localized, described, focused",
+    "draft fields/body/file survive navigation, back, reload; breadcrumb correct",
+    "UTF-8 upload/render/download name preserved",
+    "draft cleared after successful publish",
+    "nested replies still expand/collapse",
+    "file input has accessible name"
+  ],
+  "screens": 68,
+  "viewports": [
+    320,
+    768,
+    1024,
+    1440
+  ],
+  "overflow": [],
+  "errors": [],
+  "contrast": {
+    "color": "rgb(115, 115, 115)",
+    "background": "rgba(0, 0, 0, 0)"
+  }
+}

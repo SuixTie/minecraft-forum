@@ -17,6 +17,8 @@ import remarkGfm from 'remark-gfm';
 import { api, json } from './api';
 import type { User, Category, Tag, Topic, Message, Upload, List, Thread, Notice } from './types';
 import './style.css';
+import { noun } from './russian';
+import { emptyDraft, readDraft, type TopicDraft } from './topic-draft';
 const Auth = createContext<{ user: User | null; setUser: (user: User | null) => void }>({
   user: null,
   setUser: () => {},
@@ -208,8 +210,14 @@ function Empty({ children }: { children: React.ReactNode }) {
   );
 }
 function Avatar({ user, size = '' }: { user: User; size?: string }) {
-  return user.avatar_url ? (
-    <img className={`avatar ${size}`} src={user.avatar_url} alt={`Аватар ${user.username}`} />
+  const [failedUrl, setFailedUrl] = useState<string | null>(null);
+  return user.avatar_url && failedUrl !== user.avatar_url ? (
+    <img
+      className={`avatar ${size}`}
+      src={user.avatar_url}
+      alt={`Аватар ${user.username}`}
+      onError={() => setFailedUrl(user.avatar_url)}
+    />
   ) : (
     <span className={`avatar ${size}`} aria-hidden="true">
       {user.username.slice(0, 2).toUpperCase()}
@@ -628,7 +636,9 @@ function TopicRow({ topic }: { topic: Topic }) {
       </div>
       <div className="reply-count">
         <b>{Math.max(0, topic._count.message_topic_id_links - 1)}</b>
-        <span>ответов</span>
+        <span>
+          {noun(Math.max(0, topic._count.message_topic_id_links - 1), 'ответ', 'ответа', 'ответов')}
+        </span>
       </div>
     </article>
   );
@@ -774,7 +784,10 @@ function CategoriesPage() {
             <div>
               <h2>{c.name}</h2>
               <p>{c.description}</p>
-              <small>{c._count.topic_category_id_links} тем</small>
+              <small>
+                {c._count.topic_category_id_links}{' '}
+                {noun(c._count.topic_category_id_links, 'тема', 'темы', 'тем')}
+              </small>
             </div>
             <Icon name="chevron" />
           </Link>
@@ -879,7 +892,10 @@ function ForumPage({ bookmarks = false }: { bookmarks?: boolean }) {
               </span>
               <h3>{c.name}</h3>
               <p>{c.description}</p>
-              <small>{c._count.topic_category_id_links} тем</small>
+              <small>
+                {c._count.topic_category_id_links}{' '}
+                {noun(c._count.topic_category_id_links, 'тема', 'темы', 'тем')}
+              </small>
               <span className="category-chevron">
                 <Icon name="chevron" />
               </span>
@@ -1172,23 +1188,32 @@ function Report({
 }
 function Editor({
   initial = '',
+  initialUploads = [],
+  onDraftChange,
+  onValidate,
   submitLabel = 'Отправить',
   onSubmit,
   onCancel,
 }: {
   initial?: string;
+  initialUploads?: Upload[];
+  onDraftChange?: (body: string, uploads: Upload[]) => void;
+  onValidate?: () => boolean;
   submitLabel?: string;
   onSubmit: (body: string, ids: string[]) => Promise<void>;
   onCancel?: () => void;
 }) {
   const [body, setBody] = useState(initial),
-    [uploads, setUploads] = useState<Upload[]>([]),
+    [uploads, setUploads] = useState<Upload[]>(initialUploads),
     [busy, setBusy] = useState(false),
     [uploading, setUploading] = useState(false),
     [error, setError] = useState(''),
     [preview, setPreview] = useState(false);
   const area = useRef<HTMLTextAreaElement>(null),
     input = useRef<HTMLInputElement>(null);
+  useEffect(() => {
+    onDraftChange?.(body, uploads);
+  }, [body, uploads, onDraftChange]);
   function format(before: string, after: string) {
     const el = area.current;
     if (!el) return;
@@ -1217,7 +1242,7 @@ function Editor({
       const f = new FormData();
       f.append('file', file);
       const up = await api<Upload>('/uploads', { method: 'POST', body: f });
-      setUploads((v) => [...v, up]);
+      setUploads((v) => [...v, { ...up, uploadedAt: Date.now() }]);
     } catch (e) {
       setError((e as Error).message);
     } finally {
@@ -1227,8 +1252,11 @@ function Editor({
   }
   async function submit(e: React.FormEvent) {
     e.preventDefault();
+    if (onValidate && !onValidate()) return;
     if (!body.trim()) {
       setError('Введите сообщение');
+      setPreview(false);
+      setTimeout(() => area.current?.focus(), 0);
       return;
     }
     setBusy(true);
@@ -1247,7 +1275,7 @@ function Editor({
     }
   }
   return (
-    <form className="editor" onSubmit={submit}>
+    <form className="editor" onSubmit={submit} noValidate>
       <ErrorBox error={error} />
       <div className="toolbar">
         <button
@@ -1302,6 +1330,7 @@ function Editor({
           <span className="sr-only">Текст сообщения</span>
           <textarea
             ref={area}
+            aria-label="Текст сообщения"
             required
             maxLength={20000}
             rows={7}
@@ -1331,6 +1360,7 @@ function Editor({
           <input
             ref={input}
             type="file"
+            aria-label="Прикрепить файл к сообщению"
             accept=".png,.jpg,.jpeg,.gif,.webp,.pdf,.zip,.txt"
             className="sr-only"
             tabIndex={-1}
@@ -1377,20 +1407,107 @@ function SafeMarkdown({ body }: { body: string }) {
     </Markdown>
   );
 }
+function AttachmentLink({ file }: { file: Message['attachment_message_id_links'][number] }) {
+  const toast = useContext(Toast),
+    [busy, setBusy] = useState(false),
+    [imageFailed, setImageFailed] = useState(false);
+  async function download(e: React.MouseEvent<HTMLAnchorElement>) {
+    if (e.ctrlKey || e.metaKey || e.shiftKey || e.altKey) return;
+    e.preventDefault();
+    if (busy) return;
+    setBusy(true);
+    try {
+      const response = await fetch(file.file_url, { credentials: 'same-origin' });
+      if (!response.ok) {
+        const detail = await response.json().catch(() => null);
+        throw new Error(detail?.error || 'Не удалось скачать файл. Попробуйте позже.');
+      }
+      const url = URL.createObjectURL(await response.blob());
+      const link = document.createElement('a');
+      link.href = url;
+      link.download = file.file_name;
+      document.body.appendChild(link);
+      link.click();
+      link.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 60000);
+    } catch (e) {
+      toast((e as Error).message);
+    } finally {
+      setBusy(false);
+    }
+  }
+  return (
+    <a className="attachment" href={file.file_url} onClick={download} aria-busy={busy}>
+      {file.file_type?.startsWith('image/') && !imageFailed && (
+        <img
+          src={file.file_url}
+          loading="lazy"
+          alt={file.file_name}
+          onError={() => setImageFailed(true)}
+        />
+      )}
+      <span>{busy ? 'Скачиваем…' : `↓ ${file.file_name}`}</span>
+    </a>
+  );
+}
 function NewTopic() {
   const { categories, tags } = useContext(Catalog),
+    { user } = useContext(Auth),
     [params] = useSearchParams(),
     nav = useNavigate();
-  const [title, setTitle] = useState(''),
-    [category, setCategory] = useState(params.get('category') || ''),
-    [edition, setEdition] = useState('Java'),
-    [version, setVersion] = useState(''),
-    [selected, setSelected] = useState<number[]>([]),
-    [attempted, setAttempted] = useState(false);
-  async function submit(body: string, upload_ids: string[]) {
+  const key = `minecraft-forum:new-topic:v1:${user!.user_id}`;
+  const [draft, setDraft] = useState<TopicDraft>(() =>
+      readDraft(key, params.get('category') || ''),
+    ),
+    [attempted, setAttempted] = useState(false),
+    [storageError, setStorageError] = useState(''),
+    [editorRevision, setEditorRevision] = useState(0);
+  const completed = useRef(false),
+    titleInput = useRef<HTMLInputElement>(null),
+    categoryInput = useRef<HTMLSelectElement>(null);
+  const { title, category, edition, version, selected } = draft;
+  const update = (value: Partial<TopicDraft>) => setDraft((old) => ({ ...old, ...value }));
+  const saveEditor = useCallback((body: string, uploads: Upload[]) => {
+    if (!completed.current)
+      setDraft((old) =>
+        old.body === body && old.uploads === uploads ? old : { ...old, body, uploads },
+      );
+  }, []);
+  useEffect(() => {
+    if (completed.current) return;
+    try {
+      sessionStorage.setItem(key, JSON.stringify(draft));
+      setStorageError('');
+    } catch {
+      setStorageError(
+        'Черновик не удалось сохранить в браузере. Не закрывайте страницу до публикации.',
+      );
+    }
+  }, [draft, key]);
+  function validate() {
     setAttempted(true);
-    if (title.trim().length < 3) throw new Error('Заголовок: минимум 3 символа');
-    if (!category) throw new Error('Выберите категорию');
+    if (title.trim().length < 3) {
+      titleInput.current?.focus();
+      return false;
+    }
+    if (!category) {
+      categoryInput.current?.focus();
+      return false;
+    }
+    return true;
+  }
+  function discard() {
+    if (!window.confirm('Удалить черновик темы?')) return;
+    setDraft(emptyDraft(params.get('category') || ''));
+    setAttempted(false);
+    setEditorRevision((v) => v + 1);
+    try {
+      sessionStorage.removeItem(key);
+    } catch {
+      /* in-memory reset still works */
+    }
+  }
+  async function submit(body: string, upload_ids: string[]) {
     const topic = await api<{ topic_id: number }>(
       '/topics',
       json('POST', {
@@ -1403,12 +1520,18 @@ function NewTopic() {
         upload_ids,
       }),
     );
+    completed.current = true;
+    try {
+      sessionStorage.removeItem(key);
+    } catch {
+      /* publication succeeded */
+    }
     nav(`/topics/${topic.topic_id}`);
   }
   return (
     <>
       <div className="breadcrumbs">
-        <Link to="/">Форум</Link> / Новая тема
+        <Link to="/forum">Форум</Link> / Новая тема
       </div>
       <div className="page-heading">
         <div>
@@ -1418,39 +1541,62 @@ function NewTopic() {
         </div>
       </div>
       <section className="panel padded">
+        {storageError && (
+          <p className="field-error" role="alert">
+            {storageError}
+          </p>
+        )}
         <label>
           Заголовок темы
           <input
+            ref={titleInput}
             aria-invalid={attempted && title.trim().length < 3}
+            aria-describedby={
+              attempted && title.trim().length < 3 ? 'topic-title-error' : undefined
+            }
             maxLength={255}
             required
             minLength={3}
             value={title}
-            onChange={(e) => setTitle(e.target.value)}
+            onChange={(e) => update({ title: e.target.value })}
             placeholder="О чём хотите поговорить?"
           />
         </label>
+        {attempted && title.trim().length < 3 && (
+          <p id="topic-title-error" className="field-error" role="alert">
+            Заголовок: минимум 3 символа
+          </p>
+        )}
         <div className="form-grid">
-          <label>
-            Категория
-            <select
-              aria-label="Категория"
-              aria-invalid={attempted && !category}
-              required
-              value={category}
-              onChange={(e) => setCategory(e.target.value)}
-            >
-              <option value="">Выберите категорию</option>
-              {categories.map((c) => (
-                <option value={c.category_id} key={c.category_id}>
-                  {c.name}
-                </option>
-              ))}
-            </select>
-          </label>
+          <div>
+            <label>
+              Категория
+              <select
+                ref={categoryInput}
+                aria-label="Категория"
+                aria-invalid={attempted && !category}
+                aria-describedby={attempted && !category ? 'topic-category-error' : undefined}
+                required
+                value={category}
+                onChange={(e) => update({ category: e.target.value })}
+              >
+                <option value="">Выберите категорию</option>
+                {categories.map((c) => (
+                  <option value={c.category_id} key={c.category_id}>
+                    {c.name}
+                  </option>
+                ))}
+              </select>
+            </label>
+            {attempted && !category && (
+              <p id="topic-category-error" className="field-error" role="alert">
+                Выберите категорию
+              </p>
+            )}
+          </div>
           <label>
             Издание
-            <select value={edition} onChange={(e) => setEdition(e.target.value)}>
+            <select value={edition} onChange={(e) => update({ edition: e.target.value })}>
               <option>Java</option>
               <option>Bedrock</option>
             </select>
@@ -1460,7 +1606,7 @@ function NewTopic() {
             <input
               maxLength={20}
               value={version}
-              onChange={(e) => setVersion(e.target.value)}
+              onChange={(e) => update({ version: e.target.value })}
               placeholder="Например, 1.21.1"
             />
           </label>
@@ -1477,11 +1623,11 @@ function NewTopic() {
                   checked={selected.includes(t.tag_id)}
                   disabled={!selected.includes(t.tag_id) && selected.length >= 5}
                   onChange={(e) =>
-                    setSelected(
-                      e.target.checked
+                    update({
+                      selected: e.target.checked
                         ? [...selected, t.tag_id]
                         : selected.filter((x) => x !== t.tag_id),
-                    )
+                    })
                   }
                 />
                 {t.name}
@@ -1490,7 +1636,21 @@ function NewTopic() {
           </div>
         </fieldset>
         <h2 className="editor-title">Первое сообщение</h2>
-        <Editor submitLabel="Опубликовать тему" onSubmit={submit} />
+        <Editor
+          key={editorRevision}
+          initial={draft.body}
+          initialUploads={draft.uploads}
+          onDraftChange={saveEditor}
+          onValidate={validate}
+          submitLabel="Опубликовать тему"
+          onSubmit={submit}
+        />
+        <div className="draft-note">
+          <small className="muted">Черновик сохраняется в этой вкладке.</small>
+          <button type="button" className="text-button" onClick={discard}>
+            Удалить черновик
+          </button>
+        </div>
       </section>
     </>
   );
@@ -1598,18 +1758,7 @@ function MessageCard({
                 </div>
                 <div className="attachments">
                   {message.attachment_message_id_links.map((a) => (
-                    <a
-                      className="attachment"
-                      href={a.file_url}
-                      target="_blank"
-                      rel="noreferrer"
-                      key={a.attachment_id}
-                    >
-                      {a.file_type?.startsWith('image/') && (
-                        <img src={a.file_url} loading="lazy" alt={a.file_name} />
-                      )}
-                      <span>↓ {a.file_name}</span>
-                    </a>
+                    <AttachmentLink key={a.attachment_id} file={a} />
                   ))}
                 </div>
               </>
@@ -1865,7 +2014,7 @@ function TopicPage() {
   return (
     <>
       <div className="sr-only">
-        <Link to="/">Форум</Link> /{' '}
+        <Link to="/forum">Форум</Link> /{' '}
         <Link to={`/category/${topic.category_ref.category_id}`}>{topic.category_ref.name}</Link> /
         Тема
       </div>
@@ -2020,7 +2169,8 @@ function TopicPage() {
           </p>
           <p>
             <Icon name="chat" />
-            {topic._count.message_topic_id_links} сообщений
+            {topic._count.message_topic_id_links}{' '}
+            {noun(topic._count.message_topic_id_links, 'сообщение', 'сообщения', 'сообщений')}
           </p>
           <p className="muted">
             {topic.edition}

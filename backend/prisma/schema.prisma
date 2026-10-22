@@ -285,8 +285,18 @@ model Upload {
   storage_path String 
   created_at DateTime @default(now()) @db.Timestamptz(6)
   claimed_at DateTime? @db.Timestamptz(6)
+  content UploadContent?
   attachment_upload_id_links Attachment[] @relation("attachment_upload_id")
   owner_ref User @relation("upload_owner_id", fields: [owner_id], references: [user_id], onDelete: Cascade)
   @@map("upload")
+  @@schema("forum_schema")
+}
+
+model UploadContent {
+  upload_id String @id @db.Uuid
+  data Bytes @db.ByteA
+  byte_size Int
+  upload Upload @relation(fields: [upload_id], references: [upload_id], onDelete: Cascade)
+  @@map("upload_content")
   @@schema("forum_schema")
 }

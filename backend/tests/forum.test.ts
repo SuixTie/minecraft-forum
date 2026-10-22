@@ -256,6 +256,77 @@ test('Profile supports own nick, bio and uploaded avatar only', async () => {
   assert.ok(!('email' in pub.body));
   await b.get(pub.body.avatar_url).expect(200);
 });
+test('Uploads persist bytes in PostgreSQL with exact Unicode download names', async () => {
+  const name = 'Проверка аудита 🌍.txt',
+    text = 'Файл переживёт новый контейнер\n';
+  const up = await a
+    .post('/api/uploads')
+    .set('Origin', origin)
+    .attach('file', Buffer.from(text), name)
+    .expect(201);
+  assert.equal(up.body.file_name, name);
+  const content = await db.uploadContent.findUniqueOrThrow({
+    where: { upload_id: up.body.upload_id },
+  });
+  assert.equal(Buffer.from(content.data).toString(), text);
+  assert.equal(content.byte_size, Buffer.byteLength(text));
+  // No disk file is written. A fresh connection still serves authoritative bytes.
+  const { access } = await import('node:fs/promises');
+  await assert.rejects(access(`${process.env.UPLOAD_DIR}/${up.body.upload_id}`));
+  const file = await a.get(up.body.url).expect(200);
+  assert.equal(file.text, text);
+  assert.ok(String(file.headers['content-disposition']).includes(encodeURIComponent(name)));
+  await b.get(up.body.url).expect(404);
+  await db.upload.delete({ where: { upload_id: up.body.upload_id } });
+  assert.equal(await db.uploadContent.count({ where: { upload_id: up.body.upload_id } }), 0);
+});
+test('Missing legacy files return a clear 410, not 500, after access checks', async () => {
+  const legacy = await db.upload.create({
+    data: {
+      owner_id: alice,
+      file_name: 'legacy.txt',
+      file_type: 'text/plain',
+      storage_path: 'missing-test-file',
+    },
+  });
+  await b.get(`/api/files/${legacy.upload_id}`).expect(404);
+  const response = await a.get(`/api/files/${legacy.upload_id}`).expect(410);
+  assert.match(response.body.error, /загрузить.*повторно/);
+  assert.ok(!response.headers['content-disposition']);
+  await db.upload.delete({ where: { upload_id: legacy.upload_id } });
+});
+test('Surviving legacy bytes are migrated on access and remain readable without disk', async () => {
+  const { writeFile, unlink } = await import('node:fs/promises');
+  const legacy = await db.upload.create({
+    data: {
+      owner_id: alice,
+      file_name: 'legacy-survives.txt',
+      file_type: 'text/plain',
+      storage_path: 'legacy-survives',
+    },
+  });
+  const location = `${process.env.UPLOAD_DIR}/legacy-survives`;
+  await writeFile(location, 'surviving bytes');
+  await a.get(`/api/files/${legacy.upload_id}`).expect(200);
+  await unlink(location);
+  const response = await a.get(`/api/files/${legacy.upload_id}`).expect(200);
+  assert.equal(response.text, 'surviving bytes');
+  await db.upload.delete({ where: { upload_id: legacy.upload_id } });
+});
+test('Storage budget rejects new bytes atomically without orphan metadata', async () => {
+  process.env.MAX_UPLOAD_STORAGE_MB = '0.000001';
+  try {
+    const before = await db.upload.count();
+    await a
+      .post('/api/uploads')
+      .set('Origin', origin)
+      .attach('file', Buffer.from('over budget'), 'budget.txt')
+      .expect(413);
+    assert.equal(await db.upload.count(), before);
+  } finally {
+    delete process.env.MAX_UPLOAD_STORAGE_MB;
+  }
+});
 test('Search covers topics, messages, users and all filters', async () => {
   const t = await a
     .get(

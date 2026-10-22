@@ -2,10 +2,11 @@ import { Router } from 'express';
 import multer from 'multer';
 import { rateLimit } from 'express-rate-limit';
 import { z } from 'zod';
-import { mkdir, writeFile, unlink } from 'node:fs/promises';
+import { mkdir, readFile } from 'node:fs/promises';
 import path from 'node:path';
 import { randomUUID } from 'node:crypto';
 import { db, auth, fail, type AuthRequest } from './core.js';
+import { safeFilename } from './filename.js';
 export const router = Router();
 router.use(auth);
 export const uploadDir = path.resolve(process.env.UPLOAD_DIR ?? './uploads');
@@ -47,22 +48,31 @@ router.post(
     const owner_id = (req as unknown as AuthRequest).uid;
     if ((await db.upload.count({ where: { owner_id } })) >= 1000)
       fail(413, 'Исчерпан лимит файлов аккаунта');
-    const file_name = path
-        .basename(req.file.originalname)
-        .replace(/[\x00-\x1f\x7f]/g, '')
-        .slice(0, 255),
+    const file_name = safeFilename(req.file.originalname),
       file_type = fileType(req.file.buffer, file_name),
-      upload_id = randomUUID(),
-      storage_path = path.join(uploadDir, upload_id);
-    await writeFile(storage_path, req.file.buffer, { flag: 'wx', mode: 0o600 });
-    try {
-      await db.upload.create({
-        data: { upload_id, owner_id, file_name, file_type, storage_path: upload_id },
+      upload_id = randomUUID();
+    const bytes = req.file.buffer;
+    // Free hosting disks are ephemeral. Keep authoritative bytes in PostgreSQL,
+    // separately from metadata so listing messages never loads file contents.
+    await db.$transaction(async (tx) => {
+      await tx.$executeRaw`SELECT pg_advisory_xact_lock(7391021)`;
+      const used = await tx.uploadContent.aggregate({ _sum: { byte_size: true } });
+      const configured = Number(process.env.MAX_UPLOAD_STORAGE_MB ?? 200);
+      const limit =
+        (Number.isFinite(configured) && configured > 0 ? configured : 200) * 1024 * 1024;
+      if ((used._sum.byte_size ?? 0) + bytes.length > limit)
+        fail(413, 'Хранилище файлов заполнено. Обратитесь к администратору.');
+      await tx.upload.create({
+        data: {
+          upload_id,
+          owner_id,
+          file_name,
+          file_type,
+          storage_path: upload_id,
+          content: { create: { data: new Uint8Array(bytes), byte_size: bytes.length } },
+        },
       });
-    } catch (e) {
-      await unlink(storage_path);
-      throw e;
-    }
+    });
     res.status(201).json({ upload_id, file_name, file_type, url: `/api/files/${upload_id}` });
   },
 );
@@ -84,14 +94,34 @@ router.get('/files/:id', async (req, res) => {
   // A published attachment is not accessible after its message/topic is removed, even to its owner.
   const ownDraft = up.owner_id === (req as unknown as AuthRequest).uid && !up.claimed_at;
   if (!attachment && !avatar && !ownDraft) fail(404, 'Файл недоступен');
+  let stored = await db.uploadContent.findUnique({ where: { upload_id } });
+  if (!stored) {
+    // Preserve any surviving pre-migration files. Never invent missing bytes.
+    let bytes: Buffer;
+    try {
+      bytes = await readFile(path.join(uploadDir, path.basename(up.storage_path)));
+    } catch (error) {
+      if (['ENOENT', 'ENOTDIR'].includes((error as NodeJS.ErrnoException).code ?? ''))
+        fail(
+          410,
+          'Исходный файл утрачен в старом хранилище. Попросите автора загрузить его повторно.',
+        );
+      throw error;
+    }
+    stored = await db.uploadContent.upsert({
+      where: { upload_id },
+      create: { upload_id, data: new Uint8Array(bytes), byte_size: bytes.length },
+      update: {},
+    });
+  }
   const inline = up.file_type.startsWith('image/');
   res.setHeader('Content-Type', up.file_type);
   res.setHeader(
     'Content-Disposition',
-    `${inline ? 'inline' : 'attachment'}; filename="download"; filename*=UTF-8''${encodeURIComponent(up.file_name).replace(/'/g, '%27')}`,
+    `${inline ? 'inline' : 'attachment'}; filename="download"; filename*=UTF-8''${encodeURIComponent(safeFilename(up.file_name)).replace(/'/g, '%27')}`,
   );
   res.setHeader('Cache-Control', 'private, no-store');
   res.setHeader('X-Content-Type-Options', 'nosniff');
   res.setHeader('Content-Security-Policy', "default-src 'none'; sandbox");
-  res.sendFile(path.join(uploadDir, path.basename(up.storage_path)));
+  res.send(Buffer.from(stored.data));
 });

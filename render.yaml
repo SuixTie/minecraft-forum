@@ -1,6 +1,6 @@
 # Free preview deployment. No paid services/databases are created by this Blueprint.
 # Provide an EXISTING PostgreSQL URL when Render prompts for DATABASE_URL.
-# IMPORTANT: uploads on this free plan are ephemeral. See docs/RENDER.md.
+# Upload bytes persist in PostgreSQL; legacy disk files were ephemeral. See docs/RENDER.md.
 services:
   - type: web
     name: minecraft-forum

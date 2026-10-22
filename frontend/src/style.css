@@ -401,7 +401,7 @@ button.primary:hover:not(:disabled) {
   font-size: 14px;
   letter-spacing: 0.5px;
   line-height: 2.1;
-  color: #777777;
+  color: #737373;
   padding: 0 12px;
   margin-top: auto;
 }
@@ -1443,7 +1443,7 @@ dialog::backdrop {
   .form-grid {
     grid-template-columns: 1fr 1fr;
   }
-  .form-grid > label:first-child {
+  .form-grid > :first-child {
     grid-column: 1/-1;
   }
   .auth-page {
@@ -1634,7 +1634,7 @@ dialog::backdrop {
     grid-template-columns: 1fr;
     gap: 0;
   }
-  .form-grid > label:first-child {
+  .form-grid > :first-child {
     grid-column: auto;
   }
   .message-card {
@@ -2133,7 +2133,7 @@ h3 {
   align-items: center;
   justify-content: center;
   border-radius: 0;
-  color: #777;
+  color: #737373;
   position: relative;
 }
 .sidebar nav > a > span {
@@ -2187,7 +2187,7 @@ main#main {
 }
 .breadcrumbs {
   font-size: 14px;
-  color: #777;
+  color: #737373;
   margin: 0 0 16px;
   min-height: 20px;
 }
@@ -2196,7 +2196,7 @@ main#main {
 }
 .footer {
   font-size: 14px;
-  color: #777;
+  color: #737373;
   margin: auto 0 0;
   padding: 24px 0;
   border-top: 1px solid #eee;
@@ -2287,7 +2287,7 @@ main#main {
   color: #000;
 }
 .reply-count {
-  color: #777;
+  color: #737373;
   min-width: 56px;
   font-size: 14px;
 }
@@ -2372,7 +2372,7 @@ main#main {
   align-items: center;
   justify-content: flex-start;
   border-bottom: 2px solid transparent;
-  color: #777;
+  color: #737373;
   border-radius: 0;
   font-size: 14px;
 }
@@ -2407,7 +2407,7 @@ main#main {
   margin: 0;
 }
 .home-row small {
-  color: #777;
+  color: #737373;
 }
 .home-row > span {
   font-size: 24px;
@@ -2471,7 +2471,7 @@ main#main {
 .pagination-gap {
   min-width: 18px;
   text-align: center;
-  color: #777;
+  color: #737373;
 }
 .pagination-arrow {
   font-size: 18px;
@@ -2546,11 +2546,11 @@ main#main {
 }
 .message-heading time {
   font-size: 14px;
-  color: #777;
+  color: #737373;
 }
 .message-anchor {
   font-size: 14px;
-  color: #777;
+  color: #737373;
 }
 .user-link {
   color: #303030;
@@ -2597,7 +2597,7 @@ main#main {
   z-index: 15;
 }
 .reply-context {
-  color: #777;
+  color: #737373;
   border-color: #ccc;
   font-size: 14px;
 }
@@ -2799,7 +2799,7 @@ main#main {
   margin-top: 24px;
 }
 .auth-card > small {
-  color: #777;
+  color: #737373;
 }
 .modal {
   border-radius: 3px;
@@ -3586,7 +3586,7 @@ dialog::backdrop {
   margin-bottom: 2px;
 }
 .reply-count span {
-  color: #777;
+  color: #737373;
 }
 .profile-card h1 {
   overflow-wrap: anywhere;
@@ -3634,4 +3634,18 @@ dialog::backdrop {
   outline: 2px solid #315a40;
   outline-offset: 4px;
   border-radius: 3px;
+}
+
+/* Field-local validation and unobtrusive draft controls. */
+.field-error {
+  color: #a60000;
+  font-size: 14px;
+  margin: 6px 0 16px;
+}
+.draft-note {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 16px;
+  margin-top: 12px;
 }
