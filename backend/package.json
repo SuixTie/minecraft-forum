@@ -10,7 +10,8 @@
     "db:migrate": "prisma migrate deploy",
     "db:seed": "tsx prisma/seed.ts",
     "test": "tsx --test --test-concurrency=1 tests/*.test.ts",
-    "maintenance": "node dist/src/maintenance.js"
+    "maintenance": "node dist/src/maintenance.js",
+    "admin:grant": "node dist/src/grant-admin.js"
   },
   "dependencies": {
     "@prisma/client": "6.19.3",

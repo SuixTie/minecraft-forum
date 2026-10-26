@@ -16,7 +16,14 @@ export interface Category {
   category_id: number;
   name: string;
   description: string | null;
+  sort_order: number;
   _count: { topic_category_id_links: number };
+}
+export interface ForumSettings {
+  registration_enabled: boolean;
+  allowed_file_types: string[];
+  max_file_size_mb: number;
+  max_attachments_per_message: number;
 }
 export interface Topic {
   topic_id: number;

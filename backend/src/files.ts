@@ -5,14 +5,22 @@ import { z } from "zod";
 import { mkdir, readFile } from "node:fs/promises";
 import path from "node:path";
 import { randomUUID } from "node:crypto";
-import { db, auth, optionalAuth, fail, type AuthRequest } from "./core.js";
+import {
+  db,
+  auth,
+  optionalAuth,
+  staffReader,
+  fail,
+  currentForumSettings,
+  type AuthRequest,
+} from "./core.js";
 import { safeFilename } from "./filename.js";
 export const router = Router();
 export const uploadDir = path.resolve(process.env.UPLOAD_DIR ?? "./uploads");
 await mkdir(uploadDir, { recursive: true });
 const upload = multer({
   storage: multer.memoryStorage(),
-  limits: { files: 1, fileSize: 10 * 1024 * 1024, fields: 0 },
+  limits: { files: 1, fileSize: 50 * 1024 * 1024, fields: 0 },
 });
 function fileType(buf: Buffer, name: string) {
   const ext = path.extname(name).toLowerCase();
@@ -63,10 +71,15 @@ router.post(
     const owner_id = (req as unknown as AuthRequest).uid;
     if ((await db.upload.count({ where: { owner_id } })) >= 1000)
       fail(413, "Исчерпан лимит файлов аккаунта");
-    const file_name = safeFilename(req.file.originalname),
-      file_type = fileType(req.file.buffer, file_name),
-      upload_id = randomUUID();
+    const settings = await currentForumSettings();
+    const file_name = safeFilename(req.file.originalname);
     const bytes = req.file.buffer;
+    if (bytes.length > settings.max_file_size_mb * 1024 * 1024)
+      fail(413, `Максимальный размер файла — ${settings.max_file_size_mb} МБ`);
+    const file_type = fileType(bytes, file_name);
+    if (!settings.allowed_file_types.includes(file_type))
+      fail(400, "Этот тип файла временно не разрешён администратором");
+    const upload_id = randomUUID();
     // Free hosting disks are ephemeral. Keep authoritative bytes in PostgreSQL,
     // separately from metadata so listing messages never loads file contents.
     await db.$transaction(async (tx) => {
@@ -106,13 +119,18 @@ router.get("/files/:id", optionalAuth, async (req, res) => {
   const upload_id = z.uuid().parse(req.params.id),
     up = await db.upload.findUnique({ where: { upload_id } });
   if (!up) fail(404, "Файл не найден");
-  const [attachment, avatar] = await Promise.all([
+  const inspect = await staffReader(req);
+  const [attachment, avatar, support] = await Promise.all([
     db.attachment.findFirst({
       where: {
         upload_id,
         message_ref: {
-          status: "visible",
-          topic_ref: { status: { notIn: ["hidden", "deleted"] } },
+          ...(inspect
+            ? {}
+            : {
+                status: "visible",
+                topic_ref: { status: { notIn: ["hidden", "deleted"] } },
+              }),
         },
       },
     }),
@@ -122,13 +140,26 @@ router.get("/files/:id", optionalAuth, async (req, res) => {
         account_status: "active",
       },
     }),
+    db.supportAttachment.findFirst({
+      where: {
+        upload_id,
+        ...(inspect
+          ? {}
+          : {
+              ticket_ref: {
+                requester_id: (req as Partial<AuthRequest>).uid ?? 0,
+              },
+            }),
+      },
+    }),
   ]);
   // A published attachment is not accessible after its message/topic is removed, even to its owner.
   const currentUserId = (req as Partial<AuthRequest>).uid;
   const ownDraft = Boolean(
     currentUserId && up.owner_id === currentUserId && !up.claimed_at,
   );
-  if (!attachment && !avatar && !ownDraft) fail(404, "Файл недоступен");
+  if (!attachment && !avatar && !support && !ownDraft)
+    fail(404, "Файл недоступен");
   let stored = await db.uploadContent.findUnique({ where: { upload_id } });
   if (!stored) {
     // Preserve any surviving pre-migration files. Never invent missing bytes.

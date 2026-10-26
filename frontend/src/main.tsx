@@ -1,6 +1,8 @@
 import { figmaIcons } from "./figma-icons";
 import React, {
   createContext,
+  lazy,
+  Suspense,
   useCallback,
   useContext,
   useEffect,
@@ -33,11 +35,14 @@ import type {
   List,
   Thread,
   Notice,
+  ForumSettings,
 } from "./types";
 import "./style.css";
 import { noun } from "./russian";
 import { emptyDraft, readDraft, type TopicDraft } from "./topic-draft";
-import { AdminPanel, ModerationPanel } from "./staff";
+const AdminPanel = lazy(() => import("./staff").then((m) => ({ default: m.AdminPanel })));
+const ModerationPanel = lazy(() => import("./staff").then((m) => ({ default: m.ModerationPanel })));
+const SupportDesk = lazy(() => import("./support").then((m) => ({ default: m.SupportDesk })));
 const Auth = createContext<{
   user: User | null;
   setUser: (user: User | null) => void;
@@ -50,6 +55,21 @@ const Catalog = createContext<{ categories: Category[]; tags: Tag[] }>({
   categories: [],
   tags: [],
 });
+const defaultForumSettings: ForumSettings = {
+  registration_enabled: true,
+  allowed_file_types: [
+    "image/png",
+    "image/jpeg",
+    "image/gif",
+    "image/webp",
+    "application/pdf",
+    "application/zip",
+    "text/plain",
+  ],
+  max_file_size_mb: 10,
+  max_attachments_per_message: 5,
+};
+const ForumSettingsContext = createContext<ForumSettings>(defaultForumSettings);
 const date = (s: string) =>
   new Date(s).toLocaleString("ru-RU", {
     day: "numeric",
@@ -312,7 +332,7 @@ function Pages({
         disabled={page >= max}
         onClick={() => onChange(page + 1)}
       >
-        →
+        Вперёд
       </button>
     </nav>
   ) : null;
@@ -324,7 +344,9 @@ function App() {
     [catalog, setCatalog] = useState<{ categories: Category[]; tags: Tag[] }>({
       categories: [],
       tags: [],
-    });
+    }),
+    [forumSettings, setForumSettings] =
+      useState<ForumSettings>(defaultForumSettings);
   useEffect(() => {
     api<User>("/me")
       .then(setUser)
@@ -335,10 +357,27 @@ function App() {
     return () => window.removeEventListener("session-expired", expired);
   }, []);
   useEffect(() => {
-    api<typeof catalog>("/catalog")
-      .then(setCatalog)
-      .catch((e) => setToast(e.message));
+    let alive = true;
+    const refresh = () => api<typeof catalog>("/catalog")
+      .then((value) => alive && setCatalog(value))
+      .catch((e) => alive && setToast(e.message));
+    refresh();
+    window.addEventListener("forum-catalog-updated", refresh);
+    return () => { alive = false; window.removeEventListener("forum-catalog-updated", refresh); };
   }, [user?.user_id]);
+  useEffect(() => {
+    let alive = true;
+    const refresh = () =>
+      api<ForumSettings>("/public-settings")
+        .then((settings) => alive && setForumSettings(settings))
+        .catch((e) => alive && setToast(e.message));
+    refresh();
+    window.addEventListener("forum-settings-updated", refresh);
+    return () => {
+      alive = false;
+      window.removeEventListener("forum-settings-updated", refresh);
+    };
+  }, []);
   useEffect(() => {
     if (!toast) return;
     const t = setTimeout(() => setToast(""), 6000);
@@ -348,23 +387,25 @@ function App() {
   return (
     <Auth.Provider value={{ user, setUser }}>
       <Toast.Provider value={setToast}>
-        <Catalog.Provider value={catalog}>
-          <BrowserRouter>
-            <Layout />
-          </BrowserRouter>
-          {toast && (
-            <div className="toast" role="status">
-              {toast}
-              <button
-                className="icon"
-                aria-label="Закрыть уведомление"
-                onClick={() => setToast("")}
-              >
-                ×
-              </button>
-            </div>
-          )}
-        </Catalog.Provider>
+        <ForumSettingsContext.Provider value={forumSettings}>
+          <Catalog.Provider value={catalog}>
+            <BrowserRouter>
+              <Layout />
+            </BrowserRouter>
+            {toast && (
+              <div className="toast" role="status">
+                {toast}
+                <button
+                  className="icon"
+                  aria-label="Закрыть уведомление"
+                  onClick={() => setToast("")}
+                >
+                  ×
+                </button>
+              </div>
+            )}
+          </Catalog.Provider>
+        </ForumSettingsContext.Provider>
       </Toast.Provider>
     </Auth.Provider>
   );
@@ -372,6 +413,7 @@ function App() {
 function Layout() {
   const { user, setUser } = useContext(Auth),
     toast = useContext(Toast),
+    forumSettings = useContext(ForumSettingsContext),
     nav = useNavigate(),
     location = useLocation();
   const [search, setSearch] = useState(""),
@@ -435,7 +477,7 @@ function Layout() {
               maxLength={200}
             />
             <button className="icon" aria-label="Найти">
-              →
+              <Icon name="search" />
             </button>
           </form>
           <div className="header-actions">
@@ -452,12 +494,12 @@ function Layout() {
                   )}
                 </NavLink>
                 {user.role_ref?.name === "admin" && (
-                  <Link className="secondary" to="/admin">
+                  <Link className="secondary staff-shortcut" to="/admin">
                     Админ-панель
                   </Link>
                 )}
                 {["moderator", "admin"].includes(user.role_ref?.name || "") && (
-                  <Link className="secondary" to="/mod">
+                  <Link className="secondary staff-shortcut" to="/mod">
                     Модерация
                   </Link>
                 )}
@@ -478,9 +520,11 @@ function Layout() {
                 <Link className="secondary" to="/auth">
                   Войти
                 </Link>
-                <Link className="primary" to="/auth?register=1">
-                  Зарегистрироваться
-                </Link>
+                {forumSettings.registration_enabled && (
+                  <Link className="primary" to="/auth?register=1">
+                    Зарегистрироваться
+                  </Link>
+                )}
               </>
             )}
           </div>
@@ -582,7 +626,7 @@ function Layout() {
               path="/mod"
               element={
                 <RequireAuth role="moderator">
-                  <ModerationPanel />
+                  <Suspense fallback={<Loading />}><ModerationPanel /></Suspense>
                 </RequireAuth>
               }
             />
@@ -590,10 +634,11 @@ function Layout() {
               path="/admin"
               element={
                 <RequireAuth role="admin">
-                  <AdminPanel />
+                  <Suspense fallback={<Loading />}><AdminPanel /></Suspense>
                 </RequireAuth>
               }
             />
+            <Route path="/support" element={<RequireAuth><Suspense fallback={<Loading />}><SupportDesk /></Suspense></RequireAuth>} />
             <Route path="/help" element={<Help />} />
             <Route
               path="*"
@@ -652,6 +697,7 @@ function RequireAuth({
 }
 function AuthScreen() {
   const { setUser, user } = useContext(Auth),
+    forumSettings = useContext(ForumSettingsContext),
     nav = useNavigate(),
     [authParams] = useSearchParams(),
     [register, setRegister] = useState(authParams.get("register") === "1"),
@@ -662,9 +708,16 @@ function AuthScreen() {
     [email, setEmail] = useState(""),
     [password, setPassword] = useState(""),
     [confirmPassword, setConfirmPassword] = useState("");
+  useEffect(() => {
+    if (!forumSettings.registration_enabled) setRegister(false);
+  }, [forumSettings.registration_enabled]);
   async function submit(e: React.FormEvent) {
     e.preventDefault();
     setError("");
+    if (register && !forumSettings.registration_enabled) {
+      setError("Регистрация временно отключена администратором");
+      return;
+    }
     if (register && password !== confirmPassword) {
       setError("Пароли не совпадают");
       return;
@@ -778,22 +831,28 @@ function AuthScreen() {
             </>
           )}
           <button disabled={busy} className="primary wide">
-            {busy ? "Подождите…" : register ? "Создать аккаунт →" : "Войти →"}
+            {busy ? "Подождите…" : register ? "Создать аккаунт" : "Войти"}
           </button>
         </form>
-        <p className="auth-switch">
-          {register ? "Уже есть аккаунт?" : "Первый раз здесь?"}{" "}
-          <button
-            className="text-button"
-            onClick={() => {
-              setRegister(!register);
-              setError("");
-              setPassword("");
-            }}
-          >
-            {register ? "Войти" : "Зарегистрироваться"}
-          </button>
-        </p>
+        {forumSettings.registration_enabled ? (
+          <p className="auth-switch">
+            {register ? "Уже есть аккаунт?" : "Первый раз здесь?"}{" "}
+            <button
+              className="text-button"
+              onClick={() => {
+                setRegister(!register);
+                setError("");
+                setPassword("");
+              }}
+            >
+              {register ? "Войти" : "Зарегистрироваться"}
+            </button>
+          </p>
+        ) : (
+          <p className="muted">
+            Регистрация временно отключена администратором.
+          </p>
+        )}
         <small className="muted">
           Темы, категории и поиск доступны без входа. Войдите, чтобы публиковать
           и взаимодействовать.
@@ -972,7 +1031,6 @@ function HomePage() {
               <h2>{title}</h2>
               <p>{description}</p>
             </div>
-            <span aria-hidden="true">→</span>
           </Link>
         ))}
       </section>
@@ -986,7 +1044,7 @@ function HomePage() {
           .map((t) => <TopicRow key={t.topic_id} topic={t} />)
       )}
       <Link className="text-button" to="/forum">
-        Все обсуждения →
+        Все обсуждения
       </Link>
     </>
   );
@@ -1050,7 +1108,7 @@ function SettingsPage() {
             <Avatar user={user!} size="large" />
             <h2>Ваш профиль</h2>
             <Link className="text-button" to="/profile">
-              Открыть профиль →
+              Открыть профиль
             </Link>
           </section>
           <section className="panel padded">
@@ -1060,7 +1118,7 @@ function SettingsPage() {
               Ответы на ваши сообщения также создают уведомления.
             </p>
             <Link className="text-button" to="/notifications">
-              Открыть уведомления →
+              Открыть уведомления
             </Link>
           </section>
         </aside>
@@ -1467,6 +1525,7 @@ function Editor({
   onSubmit: (body: string, ids: string[]) => Promise<void>;
   onCancel?: () => void;
 }) {
+  const forumSettings = useContext(ForumSettingsContext);
   const [body, setBody] = useState(initial),
     [uploads, setUploads] = useState<Upload[]>(initialUploads),
     [busy, setBusy] = useState(false),
@@ -1475,6 +1534,19 @@ function Editor({
     [preview, setPreview] = useState(false);
   const area = useRef<HTMLTextAreaElement>(null),
     input = useRef<HTMLInputElement>(null);
+  const extensionsByType: Record<string, string[]> = {
+    "image/png": [".png"],
+    "image/jpeg": [".jpg", ".jpeg"],
+    "image/gif": [".gif"],
+    "image/webp": [".webp"],
+    "application/pdf": [".pdf"],
+    "application/zip": [".zip"],
+    "text/plain": [".txt"],
+  };
+  const acceptedExtensions = forumSettings.allowed_file_types.flatMap(
+    (type) => extensionsByType[type] || [],
+  );
+  const accept = acceptedExtensions.join(",");
   useEffect(() => {
     onDraftChange?.(body, uploads);
   }, [body, uploads, onDraftChange]);
@@ -1492,12 +1564,19 @@ function Editor({
   }
   async function upload(file?: File) {
     if (!file) return;
-    if (uploads.length >= 5) {
-      setError("Не более 5 вложений");
+    if (uploads.length >= forumSettings.max_attachments_per_message) {
+      setError(
+        `Не более ${forumSettings.max_attachments_per_message} вложений`,
+      );
       return;
     }
-    if (file.size > 10 * 1024 * 1024) {
-      setError("Размер файла — не более 10 МБ");
+    if (file.size > forumSettings.max_file_size_mb * 1024 * 1024) {
+      setError(`Размер файла — не более ${forumSettings.max_file_size_mb} МБ`);
+      return;
+    }
+    const extension = "." + file.name.split(".").pop()?.toLowerCase();
+    if (!acceptedExtensions.includes(extension)) {
+      setError("Этот тип файла не разрешён администратором");
       return;
     }
     setUploading(true);
@@ -1632,20 +1711,28 @@ function Editor({
             ref={input}
             type="file"
             aria-label="Прикрепить файл к сообщению"
-            accept=".png,.jpg,.jpeg,.gif,.webp,.pdf,.zip,.txt"
+            accept={accept}
             className="sr-only"
             tabIndex={-1}
             onChange={(e) => upload(e.target.files?.[0])}
           />
           <button
-            disabled={uploading || busy || uploads.length >= 5}
+            disabled={
+              uploading ||
+              busy ||
+              uploads.length >= forumSettings.max_attachments_per_message ||
+              acceptedExtensions.length === 0
+            }
             className="secondary"
             type="button"
             onClick={() => input.current?.click()}
           >
             {uploading ? "Загружаем…" : "＋ Прикрепить файл"}
           </button>
-          <small className="muted">До 5 файлов, по 10 МБ</small>
+          <small className="muted">
+            До {forumSettings.max_attachments_per_message} файлов, по{" "}
+            {forumSettings.max_file_size_mb} МБ
+          </small>
         </div>
         <div className="button-row">
           {onCancel && (
@@ -1654,7 +1741,7 @@ function Editor({
             </button>
           )}
           <button disabled={busy || uploading} className="primary">
-            {busy ? "Отправляем…" : submitLabel + " →"}
+            {busy ? "Отправляем…" : submitLabel}
           </button>
         </div>
       </div>
@@ -2253,7 +2340,10 @@ function MessageCard({
                 ? "Сообщение скрыто модератором."
                 : "Сообщение удалено. Ответы сохранены."}
             </p>
-            {isMod && message.status === "hidden" && (
+            {isMod && message.body && (
+              <blockquote className="moderation-preview">{message.body}</blockquote>
+            )}
+            {isMod && ["hidden", "deleted"].includes(message.status) && (
               <button
                 className="secondary"
                 disabled={busy}
@@ -2305,6 +2395,7 @@ function TopicPage() {
     [params, setParams] = useSearchParams(),
     [rev, setRev] = useState(0),
     [report, setReport] = useState(false),
+    [moveCategory, setMoveCategory] = useState(""),
     [reply, setReply] = useState<Message | null>(null),
     [expandedMessages, setExpandedMessages] = useState<Set<number>>(new Set()),
     [busy, setBusy] = useState(false);
@@ -2376,7 +2467,8 @@ function TopicPage() {
   if (error) return <ErrorBox error={error} />;
   if (!data) return null;
   const topic = data.topic,
-    closed = topic.status === "closed";
+    closed = topic.status === "closed",
+    readOnly = ["closed", "hidden", "deleted"].includes(topic.status);
   const byParent = new Map<number | null, Message[]>();
   for (const m of data.messages) {
     const a = byParent.get(m.parent_message_id) || [];
@@ -2400,7 +2492,7 @@ function TopicPage() {
           message={m}
           depth={depth}
           initialId={data!.initial_message_id}
-          closed={closed}
+          closed={readOnly}
           replyCount={countReplies(m.message_id)}
           expanded={expandedMessages.has(m.message_id)}
           onToggleReplies={() =>
@@ -2571,29 +2663,19 @@ function TopicPage() {
                 >
                   {closed ? "Открыть тему" : "Закрыть тему"}
                 </button>
-                <button
-                  disabled={busy}
-                  onClick={() => {
-                    const category_id = Number(
-                      prompt(
-                        "ID новой категории",
-                        String(topic.category_ref.category_id),
-                      ),
-                    );
-                    if (
-                      category_id &&
-                      categories.some((c) => c.category_id === category_id)
-                    )
-                      action(() =>
-                        api(
-                          `/mod/topics/${id}/category`,
-                          json("PATCH", { category_id }),
-                        ),
-                      );
-                  }}
-                >
-                  {"Переместить категорию"}
-                </button>
+                <label>
+                  Переместить в категорию
+                  <select value={moveCategory} onChange={(e) => setMoveCategory(e.target.value)}>
+                    <option value="">Выберите категорию</option>
+                    {categories.filter((c) => c.category_id !== topic.category_ref.category_id).map((c) => (
+                      <option key={c.category_id} value={c.category_id}>{c.name}</option>
+                    ))}
+                  </select>
+                </label>
+                <button disabled={busy || !moveCategory} onClick={() => action(async () => {
+                  await api(`/mod/topics/${id}/category`, json("PATCH", { category_id: Number(moveCategory) }));
+                  setMoveCategory("");
+                })}>Переместить тему</button>
                 <button
                   disabled={busy}
                   onClick={() =>
@@ -2657,7 +2739,7 @@ function TopicPage() {
               window.scrollTo({ top: 0, behavior: "smooth" });
             }}
           />
-          {closed ? (
+          {readOnly ? (
             <div className="panel padded muted">
               Тема закрыта для новых сообщений.
             </div>
@@ -2744,7 +2826,7 @@ function TopicPage() {
             {topic.game_version ? " · " + topic.game_version : ""}
           </p>
           <Link className="text-button" to={user ? "/new" : "/auth"}>
-            {user ? "Создать тему →" : "Войти, чтобы создать тему →"}
+            {user ? "Создать тему" : "Войти, чтобы создать тему"}
           </Link>
         </aside>
       </div>
@@ -3098,8 +3180,22 @@ function EditProfile({
   );
 }
 function Help() {
-  const { categories } = useContext(Catalog);
+  const { categories } = useContext(Catalog),
+    settings = useContext(ForumSettingsContext);
   const help = categories.find((c) => c.name === "Помощь игрокам");
+  const typeLabels: Record<string, string> = {
+    "image/png": "PNG",
+    "image/jpeg": "JPEG",
+    "image/gif": "GIF",
+    "image/webp": "WebP",
+    "application/pdf": "PDF",
+    "application/zip": "ZIP",
+    "text/plain": "TXT в UTF-8",
+  };
+  const allowedTypes = settings.allowed_file_types
+    .map((type) => typeLabels[type])
+    .filter(Boolean)
+    .join(", ");
   return (
     <>
       <div className="page-heading">
@@ -3130,10 +3226,11 @@ function Help() {
         </p>
         <h2>Файлы и изображения</h2>
         <p>
-          До 5 вложений к сообщению, размер каждого — не более 10 МБ. Разрешены
-          PNG, JPEG, GIF, WebP, PDF, ZIP и TXT в UTF-8. SVG, HTML и исполняемые
-          файлы не принимаются. Архивы и документы скачиваются, а не выполняются
-          на сайте.
+          До {settings.max_attachments_per_message} вложений к сообщению, размер
+          каждого — не более {settings.max_file_size_mb} МБ. Разрешены:{" "}
+          {allowedTypes || "загрузка файлов временно отключена"}. SVG, HTML и
+          исполняемые файлы не принимаются. Архивы и документы скачиваются, а не
+          выполняются на сайте.
         </p>
         <h2>Уведомления и жалобы</h2>
         <p>
@@ -3152,13 +3249,13 @@ function Help() {
         </p>
         {help && (
           <Link className="secondary" to={"/category/" + help.category_id}>
-            Открыть раздел помощи →
+            Открыть раздел помощи
           </Link>
         )}
-        <p className="muted">
-          Техническая служба поддержки и восстановление пароля по email не
-          входят в эту версию.
-        </p>
+        <h2>Служба поддержки</h2>
+        <p>Для технических вопросов отправьте личное обращение сотрудникам. Ответы доступны в истории обращений; пароли и коды входа прикладывать нельзя.</p>
+        <Link className="secondary" to="/support">Обратиться в поддержку</Link>
+        <p className="muted">Автоматическое восстановление пароля и email-рассылка не предусмотрены.</p>
       </section>
     </>
   );

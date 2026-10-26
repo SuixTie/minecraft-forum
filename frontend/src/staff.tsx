@@ -1,7 +1,8 @@
 import React, { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
+import { SupportDesk } from "./support";
 import { api, json } from "./api";
-import type { Category, List, Tag, User } from "./types";
+import type { Category, ForumSettings, List, Tag, User } from "./types";
 
 type StaffUser = User & {
   email?: string;
@@ -28,6 +29,15 @@ type Complaint = {
   } | null;
   target_user_ref: Pick<User, "user_id" | "username"> | null;
 };
+type ReviewContent = {
+  topic_id: number;
+  message_id?: number;
+  title?: string;
+  body?: string;
+  status: string;
+  created_at: string;
+  author_ref: Pick<User, "user_id" | "username">;
+};
 type ModEvent = {
   event_id: number;
   action: string;
@@ -44,13 +54,22 @@ type Stats = {
   complaints: number;
   bannedUsers: number;
 };
-type Activity = { day: string; count: number };
+type Activity = { day: string; count: number | null };
 const fmt = (value?: string | null) =>
   value ? new Date(value).toLocaleString("ru-RU") : "—";
 const roleLabels: Record<string, string> = {
   user: "Пользователь",
   moderator: "Модератор",
   admin: "Администратор",
+};
+const fileTypeLabels: Record<string, string> = {
+  "image/png": "PNG",
+  "image/jpeg": "JPEG",
+  "image/gif": "GIF",
+  "image/webp": "WebP",
+  "application/pdf": "PDF",
+  "application/zip": "ZIP",
+  "text/plain": "TXT (UTF-8)",
 };
 
 function ErrorLine({ value }: { value: string }) {
@@ -95,6 +114,9 @@ export function ModerationPanel() {
   const [complaints, setComplaints] = useState<List<Complaint> | null>(null);
   const [users, setUsers] = useState<List<StaffUser> | null>(null);
   const [events, setEvents] = useState<List<ModEvent> | null>(null);
+  const [content, setContent] = useState<List<ReviewContent> | null>(null);
+  const [contentType, setContentType] = useState("topics");
+  const [contentStatus, setContentStatus] = useState("hidden");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [revision, setRevision] = useState(0);
@@ -110,32 +132,41 @@ export function ModerationPanel() {
       page: String(page),
       q: appliedQuery,
     });
-    Promise.all([
-      api<List<Complaint>>("/mod/complaints?" + params),
-      api<List<StaffUser>>("/mod/users?" + usersParams),
-      api<List<ModEvent>>("/mod/events?page=1"),
-    ])
-      .then(([c, u, e]) => {
-        if (!alive) return;
-        setComplaints(c);
-        setUsers(u);
-        setEvents(e);
-      })
-      .catch((e) => alive && setError((e as Error).message));
+    const load =
+      tab === "complaints"
+        ? api<List<Complaint>>("/mod/complaints?" + params).then((v) => {
+            if (alive) setComplaints(v);
+          })
+        : tab === "users"
+          ? api<List<StaffUser>>("/mod/users?" + usersParams).then((v) => {
+              if (alive) setUsers(v);
+            })
+          : tab === "content"
+            ? api<List<ReviewContent>>(
+                `/mod/content?page=${page}&type=${contentType}&status=${contentStatus}`,
+              ).then((v) => {
+                if (alive) setContent(v);
+              })
+            : api<List<ModEvent>>(`/mod/events?page=${page}`).then((v) => {
+                if (alive) setEvents(v);
+              });
+    load.catch((e) => alive && setError((e as Error).message));
     return () => {
       alive = false;
     };
-  }, [page, status, appliedQuery, revision]);
+  }, [tab, page, status, appliedQuery, revision, contentType, contentStatus]);
 
   async function act(fn: () => Promise<unknown>) {
-    if (busy) return;
+    if (busy) return false;
     setBusy(true);
     setError("");
     try {
       await fn();
       setRevision((v) => v + 1);
+      return true;
     } catch (e) {
       setError((e as Error).message);
+      return false;
     } finally {
       setBusy(false);
     }
@@ -180,14 +211,16 @@ export function ModerationPanel() {
     e.preventDefault();
     if (!banTarget) return;
     const duration_days = duration === "permanent" ? null : Number(duration);
-    await act(() =>
+    const saved = await act(() =>
       api(
         `/mod/users/${banTarget.user_id}/ban`,
         json("POST", { reason: banReason, duration_days }),
       ),
     );
-    setBanTarget(null);
-    setBanReason("");
+    if (saved) {
+      setBanTarget(null);
+      setBanReason("");
+    }
   }
   async function toggleBan(user: StaffUser) {
     if (user.account_status === "banned") {
@@ -223,6 +256,8 @@ export function ModerationPanel() {
         }}
         items={[
           ["complaints", "Жалобы"],
+          ["content", "Скрытые материалы"],
+          ["support", "Поддержка"],
           ["users", "Пользователи"],
           ["events", "Журнал"],
         ]}
@@ -371,6 +406,13 @@ export function ModerationPanel() {
                   {c.status === "pending" && (
                     <>
                       <button
+                        className="secondary"
+                        disabled={busy}
+                        onClick={() => review(c, "reviewed")}
+                      >
+                        Взять на рассмотрение
+                      </button>
+                      <button
                         className="primary"
                         disabled={busy}
                         onClick={() => review(c, "resolved")}
@@ -423,7 +465,7 @@ export function ModerationPanel() {
                 }
                 onClick={() => setPage((p) => p + 1)}
               >
-                Вперёд →
+                Вперёд
               </button>
             </div>
           )}
@@ -507,8 +549,10 @@ export function ModerationPanel() {
                   </p>
                   {u.ban_banned_user_id_links?.[0] && (
                     <small>
-                      Причина: {u.ban_banned_user_id_links[0].reason} · до{" "}
-                      {fmt(u.ban_banned_user_id_links[0].ends_at)}
+                      Причина: {u.ban_banned_user_id_links[0].reason} ·{" "}
+                      {u.ban_banned_user_id_links[0].ends_at
+                        ? `до ${fmt(u.ban_banned_user_id_links[0].ends_at)}`
+                        : "бессрочно"}
                     </small>
                   )}
                 </div>
@@ -551,7 +595,109 @@ export function ModerationPanel() {
                 disabled={page >= pageCount(users.total, users.pageSize)}
                 onClick={() => setPage((p) => p + 1)}
               >
-                Вперёд →
+                Вперёд
+              </button>
+            </div>
+          )}
+        </section>
+      )}
+      {tab === "support" && <SupportDesk staff />}
+      {tab === "content" && (
+        <section className="staff-section">
+          <div className="staff-toolbar">
+            <label>
+              Материал
+              <select
+                value={contentType}
+                onChange={(e) => {
+                  setContentType(e.target.value);
+                  setPage(1);
+                }}
+              >
+                <option value="topics">Темы</option>
+                <option value="messages">Сообщения</option>
+              </select>
+            </label>
+            <label>
+              Статус
+              <select
+                value={contentStatus}
+                onChange={(e) => {
+                  setContentStatus(e.target.value);
+                  setPage(1);
+                }}
+              >
+                <option value="hidden">Скрытые</option>
+                <option value="deleted">Удалённые</option>
+              </select>
+            </label>
+          </div>
+          {content?.items.map((item) => (
+            <article
+              className="panel padded staff-card"
+              key={item.message_id ?? item.topic_id}
+            >
+              <h2>{item.title ?? `Сообщение #${item.message_id}`}</h2>
+              <p className="muted">
+                {item.author_ref.username} · {fmt(item.created_at)}
+              </p>
+              {item.body && (
+                <blockquote className="moderation-preview">
+                  {item.body}
+                </blockquote>
+              )}
+              <div className="button-row">
+                <Link
+                  to={`/topics/${item.topic_id}${item.message_id ? `?message=${item.message_id}` : ""}`}
+                >
+                  Открыть контекст
+                </Link>
+                <button
+                  className="primary"
+                  disabled={busy}
+                  onClick={() => {
+                    if (confirm("Восстановить материал в публичном доступе?"))
+                      void act(() =>
+                        api(
+                          `/mod/${item.message_id ? "messages" : "topics"}/${item.message_id ?? item.topic_id}/status`,
+                          json("PATCH", {
+                            status: item.message_id ? "visible" : "open",
+                            reason: "Проверено модератором",
+                          }),
+                        ),
+                      );
+                  }}
+                >
+                  Восстановить
+                </button>
+              </div>
+            </article>
+          ))}
+          {!content?.items.length && (
+            <div className="panel padded muted">
+              {content
+                ? "Материалов с таким статусом нет."
+                : "Загружаем материалы…"}
+            </div>
+          )}
+          {content && (
+            <div className="staff-pagination">
+              <button
+                className="secondary"
+                disabled={page <= 1}
+                onClick={() => setPage((p) => p - 1)}
+              >
+                ← Назад
+              </button>
+              <span>
+                Страница {page} из {pageCount(content.total, content.pageSize)}
+              </span>
+              <button
+                className="secondary"
+                disabled={page >= pageCount(content.total, content.pageSize)}
+                onClick={() => setPage((p) => p + 1)}
+              >
+                Вперёд
               </button>
             </div>
           )}
@@ -595,6 +741,27 @@ export function ModerationPanel() {
               {events ? "Журнал пока пуст." : "Загружаем журнал…"}
             </div>
           )}
+          {events && (
+            <div className="staff-pagination">
+              <button
+                className="secondary"
+                disabled={page <= 1}
+                onClick={() => setPage((p) => p - 1)}
+              >
+                ← Назад
+              </button>
+              <span>
+                Страница {page} из {pageCount(events.total, events.pageSize)}
+              </span>
+              <button
+                className="secondary"
+                disabled={page >= pageCount(events.total, events.pageSize)}
+                onClick={() => setPage((p) => p + 1)}
+              >
+                Вперёд
+              </button>
+            </div>
+          )}
         </section>
       )}
     </>
@@ -610,6 +777,9 @@ export function AdminPanel() {
     categories: Category[];
     tags: Tag[];
   } | null>(null);
+  const [settingsDraft, setSettingsDraft] = useState<ForumSettings | null>(
+    null,
+  );
   const [users, setUsers] = useState<List<StaffUser> | null>(null);
   const [userQuery, setUserQuery] = useState("");
   const [appliedQuery, setAppliedQuery] = useState("");
@@ -637,14 +807,16 @@ export function AdminPanel() {
       api<List<StaffUser>>(
         `/admin/users?page=${page}&q=${encodeURIComponent(appliedQuery)}`,
       ),
+      api<ForumSettings>("/admin/settings"),
     ])
-      .then(([s, a, c, w, u]) => {
+      .then(([s, a, c, w, u, fs]) => {
         if (!alive) return;
         setStats(s);
         setActivity(a);
         setCatalog(c);
         setWords(w);
         setUsers(u);
+        setSettingsDraft(fs);
       })
       .catch((e) => alive && setError((e as Error).message));
     return () => {
@@ -652,42 +824,47 @@ export function AdminPanel() {
     };
   }, [revision, page, appliedQuery]);
   async function act(fn: () => Promise<unknown>) {
-    if (busy) return;
+    if (busy) return false;
     setBusy(true);
     setError("");
     try {
       await fn();
       setRevision((v) => v + 1);
+      window.dispatchEvent(new Event("forum-catalog-updated"));
+      return true;
     } catch (e) {
       setError((e as Error).message);
+      return false;
     } finally {
       setBusy(false);
     }
   }
   async function createCategory(e: React.FormEvent) {
     e.preventDefault();
-    await act(() =>
+    const saved = await act(() =>
       api(
         "/admin/categories",
         json("POST", { name: categoryName, description: categoryDescription }),
       ),
     );
-    setCategoryName("");
-    setCategoryDescription("");
+    if (saved) {
+      setCategoryName("");
+      setCategoryDescription("");
+    }
   }
   async function createTag(e: React.FormEvent) {
     e.preventDefault();
-    await act(() =>
+    const saved = await act(() =>
       api("/admin/tags", json("POST", { name: tagName, color: tagColor })),
     );
-    setTagName("");
+    if (saved) setTagName("");
   }
   async function addWord(e: React.FormEvent) {
     e.preventDefault();
-    await act(() =>
+    const saved = await act(() =>
       api("/admin/banned-words", json("POST", { word: newWord })),
     );
-    setNewWord("");
+    if (saved) setNewWord("");
   }
   async function setRole(u: StaffUser) {
     const role = roleDrafts[u.user_id] || u.role_ref?.name || "user";
@@ -695,7 +872,28 @@ export function AdminPanel() {
       api(`/admin/users/${u.user_id}/role`, json("PATCH", { role })),
     );
   }
-  const barMax = Math.max(1, ...activity.map((x) => x.count));
+  async function saveSettings(e: React.FormEvent) {
+    e.preventDefault();
+    if (!settingsDraft) return;
+    await act(async () => {
+      const saved = await api<ForumSettings>(
+        "/admin/settings",
+        json("PATCH", settingsDraft),
+      );
+      setSettingsDraft(saved);
+      window.dispatchEvent(new Event("forum-settings-updated"));
+    });
+  }
+  async function setAccountStatus(u: StaffUser) {
+    const status = u.account_status === "deleted" ? "active" : "deleted";
+    const action = status === "deleted" ? "Удалить" : "Восстановить";
+    if (!confirm(`${action} учётную запись пользователя «${u.username}»?`))
+      return;
+    await act(() =>
+      api(`/admin/users/${u.user_id}/status`, json("PATCH", { status })),
+    );
+  }
+  const barMax = Math.max(1, ...activity.map((x) => x.count ?? 0));
 
   return (
     <>
@@ -717,6 +915,7 @@ export function AdminPanel() {
           ["catalog", "Категории и теги"],
           ["users", "Пользователи и роли"],
           ["words", "Запрещённые слова"],
+          ["settings", "Настройки форума"],
         ]}
       />
       <ErrorLine value={error} />
@@ -739,7 +938,8 @@ export function AdminPanel() {
           <section className="panel padded">
             <h2>Активные пользователи за текущий месяц</h2>
             <p className="muted">
-              Уникальные пользователи с активностью в сессии по дням.
+              Уникальные авторизованные пользователи по дням (UTC). Дни до
+              включения ежедневного учёта отмечены как недоступные в таблице.
             </p>
             <div
               className="activity-chart"
@@ -750,18 +950,37 @@ export function AdminPanel() {
                 <div
                   className="activity-bar-wrap"
                   key={x.day}
-                  title={`${x.day}: ${x.count}`}
+                  title={`${x.day}: ${x.count ?? "нет полных данных"}`}
                 >
                   <span
                     className="activity-bar"
                     style={{
-                      height: `${Math.max(4, (x.count / barMax) * 100)}%`,
+                      height: `${((x.count ?? 0) / barMax) * 160}px`,
                     }}
                   />
                   <small>{Number(x.day.slice(-2))}</small>
                 </div>
               ))}
             </div>
+            <details>
+              <summary>Данные графика по дням</summary>
+              <table>
+                <thead>
+                  <tr>
+                    <th>Дата (UTC)</th>
+                    <th>Пользователи</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {activity.map((x) => (
+                    <tr key={x.day}>
+                      <td>{x.day}</td>
+                      <td>{x.count ?? "Нет полных данных"}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </details>
           </section>
         </section>
       )}
@@ -825,7 +1044,8 @@ export function AdminPanel() {
                     <b>{c.name}</b>
                     <p className="muted">
                       {c.description || "Без описания"} ·{" "}
-                      {c._count.topic_category_id_links} тем
+                      {c._count.topic_category_id_links} тем · порядок{" "}
+                      {c.sort_order}
                     </p>
                   </div>
                   <div className="button-row">
@@ -840,10 +1060,22 @@ export function AdminPanel() {
                           c.description || "",
                         );
                         if (description === null) return;
+                        const orderText = prompt(
+                          "Порядок отображения (меньше = выше)",
+                          String(c.sort_order),
+                        );
+                        if (orderText === null) return;
+                        const sort_order = Number(orderText);
+                        if (!Number.isInteger(sort_order) || sort_order < 0) {
+                          setError(
+                            "Порядок должен быть целым числом не меньше 0",
+                          );
+                          return;
+                        }
                         void act(() =>
                           api(
                             `/admin/categories/${c.category_id}`,
-                            json("PATCH", { name, description }),
+                            json("PATCH", { name, description, sort_order }),
                           ),
                         );
                       }}
@@ -978,6 +1210,17 @@ export function AdminPanel() {
                 >
                   Сохранить роль
                 </button>
+                <button
+                  className={
+                    u.account_status === "deleted" ? "secondary" : "danger-text"
+                  }
+                  disabled={busy}
+                  onClick={() => void setAccountStatus(u)}
+                >
+                  {u.account_status === "deleted"
+                    ? "Восстановить аккаунт"
+                    : "Удалить аккаунт"}
+                </button>
               </div>
             </article>
           ))}
@@ -1001,7 +1244,7 @@ export function AdminPanel() {
                 }
                 onClick={() => setPage((p) => p + 1)}
               >
-                Вперёд →
+                Вперёд
               </button>
             </div>
           )}
@@ -1052,6 +1295,109 @@ export function AdminPanel() {
               </p>
             )}
           </section>
+        </section>
+      )}
+      {tab === "settings" && (
+        <section className="staff-section">
+          {settingsDraft ? (
+            <form
+              className="panel padded staff-settings"
+              onSubmit={saveSettings}
+            >
+              <div>
+                <h2>Общие параметры форума</h2>
+                <p className="muted">
+                  Изменения применяются к регистрации и новым загрузкам сразу.
+                </p>
+              </div>
+              <label className="setting-checkbox">
+                <input
+                  type="checkbox"
+                  checked={settingsDraft.registration_enabled}
+                  onChange={(e) =>
+                    setSettingsDraft({
+                      ...settingsDraft,
+                      registration_enabled: e.target.checked,
+                    })
+                  }
+                />
+                Разрешить регистрацию новых пользователей
+              </label>
+              <div className="staff-grid">
+                <label>
+                  Максимальный размер одного файла (МБ)
+                  <input
+                    type="number"
+                    min={1}
+                    max={50}
+                    required
+                    value={settingsDraft.max_file_size_mb}
+                    onChange={(e) =>
+                      setSettingsDraft({
+                        ...settingsDraft,
+                        max_file_size_mb: Number(e.target.value),
+                      })
+                    }
+                  />
+                </label>
+                <label>
+                  Максимум вложений на сообщение
+                  <input
+                    type="number"
+                    min={1}
+                    max={5}
+                    required
+                    value={settingsDraft.max_attachments_per_message}
+                    onChange={(e) =>
+                      setSettingsDraft({
+                        ...settingsDraft,
+                        max_attachments_per_message: Number(e.target.value),
+                      })
+                    }
+                  />
+                </label>
+              </div>
+              <fieldset className="file-type-options">
+                <legend>Разрешённые типы вложений</legend>
+                {Object.entries(fileTypeLabels).map(([type, label]) => {
+                  const checked =
+                    settingsDraft.allowed_file_types.includes(type);
+                  return (
+                    <label key={type} className="setting-checkbox">
+                      <input
+                        type="checkbox"
+                        checked={checked}
+                        disabled={
+                          checked &&
+                          settingsDraft.allowed_file_types.length === 1
+                        }
+                        onChange={(e) =>
+                          setSettingsDraft({
+                            ...settingsDraft,
+                            allowed_file_types: e.target.checked
+                              ? [...settingsDraft.allowed_file_types, type]
+                              : settingsDraft.allowed_file_types.filter(
+                                  (value) => value !== type,
+                                ),
+                          })
+                        }
+                      />
+                      {label}
+                    </label>
+                  );
+                })}
+              </fieldset>
+              <div>
+                <button className="primary" disabled={busy}>
+                  Сохранить настройки
+                </button>
+              </div>
+            </form>
+          ) : (
+            <div className="panel padded muted">
+              Загружаем настройки форума…
+            </div>
+          )}
         </section>
       )}
     </>

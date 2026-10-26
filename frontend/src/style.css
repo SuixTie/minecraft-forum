@@ -3824,9 +3824,9 @@ dialog::backdrop {
   padding: 16px 4px 0;
 }
 .activity-bar-wrap {
-  height: 180px;
-  min-width: 20px;
-  flex: 1 0 20px;
+  height: 200px;
+  min-width: 0;
+  flex: 1 1 0;
   display: flex;
   flex-direction: column;
   justify-content: end;
@@ -3836,7 +3836,8 @@ dialog::backdrop {
 .activity-bar {
   display: block;
   width: min(100%, 22px);
-  min-height: 3px;
+  min-height: 0;
+  flex-shrink: 0;
   border-radius: 5px 5px 0 0;
   background: var(--green);
 }
@@ -3846,6 +3847,32 @@ dialog::backdrop {
 }
 .staff-topic-menu > div {
   min-width: 190px;
+}
+.staff-settings {
+  display: grid;
+  gap: 18px;
+}
+.setting-checkbox {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 0;
+}
+.setting-checkbox input {
+  width: auto;
+  margin: 0;
+}
+.file-type-options {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px 24px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  padding: 14px;
+}
+.file-type-options legend {
+  padding: 0 6px;
+  font-weight: 700;
 }
 @media (max-width: 720px) {
   .staff-grid {
@@ -3861,4 +3888,36 @@ dialog::backdrop {
     width: 100%;
     flex-wrap: wrap;
   }
+}
+
+.moderation-preview { white-space: pre-wrap; overflow-wrap: anywhere; max-height: 280px; overflow: auto; }
+.staff-section, .staff-section > .panel { min-width: 0; }
+@media (max-width: 700px) {
+  .header-actions .staff-shortcut { display: none; }
+  .activity-chart { gap: 2px; }
+  .activity-bar-wrap small { visibility: hidden; }
+  .activity-bar-wrap:first-child small,
+  .activity-bar-wrap:nth-child(5n) small,
+  .activity-bar-wrap:last-child small { visibility: visible; }
+  .staff-pagination { flex-wrap: wrap; gap: 8px; }
+  .staff-tabs { row-gap: 0; }
+}
+
+.support-form { max-width: 880px; }
+.support-body { white-space: pre-wrap; overflow-wrap: anywhere; }
+.support-form input[type="file"] { max-width: 100%; }
+.support-form .setting-checkbox {
+  display: flex;
+  flex-direction: row;
+  align-items: flex-start;
+  gap: 10px;
+}
+.support-form .setting-checkbox input {
+  flex: 0 0 auto;
+  width: 16px;
+  height: 16px;
+  margin: 3px 0 0;
+}
+@media (max-width: 700px) {
+  .activity-bar-wrap:nth-last-child(2) small { visibility: hidden; }
 }

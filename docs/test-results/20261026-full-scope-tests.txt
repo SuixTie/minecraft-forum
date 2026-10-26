@@ -1,0 +1,62 @@
+
+> test
+> npm run test -w backend
+
+
+> test
+> tsx --test --test-concurrency=1 tests/*.test.ts
+
+✔ Public liveness is not cacheable (97.483292ms)
+✔ Public readiness checks the database and is not cacheable (5.604345ms)
+✔ Guests can read forum content but personal and staff endpoints require a session (30.614303ms)
+✔ Reject cross-origin mutations, invalid registration and too long bcrypt input (28.434246ms)
+✔ Register accounts, cookie is HttpOnly, stored password is bcrypt (839.670763ms)
+✔ Login validates credentials and accepts normalised email (520.499855ms)
+✔ Create topic atomically with initial message and multiple tags (54.063135ms)
+✔ Subscriptions and bookmarks are explicit idempotent state changes (45.676415ms)
+✔ Create tree replies, validate empty input and generate notifications (127.403079ms)
+✔ Reject reply references across topics (23.633846ms)
+✔ Ownership checks protect messages, topics and initial message deletion (57.484704ms)
+✔ Reactions toggle and cannot duplicate (29.58292ms)
+✔ Files validate content, are owned, and can only be claimed once (165.671656ms)
+✔ Profile supports own nick, bio and uploaded avatar only (48.876265ms)
+✔ Uploads persist bytes in PostgreSQL with exact Unicode download names (56.244174ms)
+✔ Missing legacy files return a clear 410, not 500, after access checks (24.453596ms)
+✔ Surviving legacy bytes are migrated on access and remain readable without disk (27.050897ms)
+✔ Storage budget rejects new bytes atomically without orphan metadata (14.096775ms)
+✔ Search covers topics, messages, users and all filters (24.756926ms)
+✔ Author filter returns only public topics by the selected player (12.548573ms)
+✔ Complaints support exactly one topic, message or user, no moderation endpoint (88.43218ms)
+✔ Deleted own message is a tombstone, descendants remain, hidden text is not searchable (34.652881ms)
+✔ Root pagination keeps whole reply branches and notification location resolves a page (47.957764ms)
+✔ Closed topics reject replies, hidden and soft-deleted topics are inaccessible (59.16045ms)
+✔ Logout revokes the server session, replayed JWT cookie is rejected (270.324466ms)
+✔ RBAC rejects guest mutations, regular users and moderator administration (1412.831858ms)
+✔ Public reading and search work with missing, invalid or revoked cookies (43.682614ms)
+✔ Moderator hides and inspects messages without leaking text or attachments publicly (154.342569ms)
+✔ Pin state survives closing, hiding and moving a topic (196.978183ms)
+✔ Moderator can delete and restore material, invalid IDs/status are rejected (80.216602ms)
+✔ Complaint decisions retain reviewer and audit event; journal and queue are paginated (46.012467ms)
+✔ Dictionary matches whole Unicode words and covers title, post and all editing paths (78.446315ms)
+✔ Category/tag administration supports ordering and safe deletion (97.272968ms)
+✔ Forum settings are enforced by server, including registration and attachment policies (64.329887ms)
+✔ Roles change immediately and cannot remove the last active administrator (58.347058ms)
+✔ Timed bans revoke sessions, expose reason on login and expire automatically (603.476295ms)
+✔ Permanent bans can be lifted manually (36.626002ms)
+✔ Account deletion revokes sessions, restoration permits a fresh login (834.125747ms)
+✔ Daily unique activity is durable, deduplicated and UTC-ordered (20.992365ms)
+✔ Admin statistics expose totals without credentials (19.363361ms)
+✔ Support requests require consent, isolate personal data and claim private attachments (105.00015ms)
+✔ Staff can process support requests, users cannot impersonate staff or see the queue (103.145095ms)
+✔ Cleanup does not remove old support attachments (413.19849ms)
+✔ Filenames decode multipart UTF-8 once without corrupting real Unicode (1.649162ms)
+✔ Russian counts include teen exceptions and compound numerals (0.61968ms)
+✔ Draft restoration rejects malformed data and expired uploads (1.438376ms)
+ℹ tests 46
+ℹ suites 0
+ℹ pass 46
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 9118.517238

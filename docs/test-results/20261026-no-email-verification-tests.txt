@@ -1,0 +1,63 @@
+
+> test
+> npm run test -w backend
+
+
+> test
+> tsx --test --test-concurrency=1 tests/*.test.ts
+
+✔ Public liveness is not cacheable (121.096054ms)
+✔ Public readiness checks the database and is not cacheable (5.187306ms)
+✔ Guests can read forum content but personal and staff endpoints require a session (35.896823ms)
+✔ Reject cross-origin mutations, invalid registration and too long bcrypt input (28.568905ms)
+✔ Register accounts, cookie is HttpOnly, stored password is bcrypt (855.266159ms)
+✔ Login validates credentials and accepts normalised email (582.463732ms)
+✔ Create topic atomically with initial message and multiple tags (69.252244ms)
+✔ Subscriptions and bookmarks are explicit idempotent state changes (57.13724ms)
+✔ Create tree replies, validate empty input and generate notifications (129.108809ms)
+✔ Reject reply references across topics (28.225541ms)
+✔ Ownership checks protect messages, topics and initial message deletion (56.316069ms)
+✔ Reactions toggle and cannot duplicate (34.817537ms)
+✔ Files validate content, are owned, and can only be claimed once (177.160121ms)
+✔ Profile supports own nick, bio and uploaded avatar only (69.044237ms)
+✔ Uploads persist bytes in PostgreSQL with exact Unicode download names (57.192458ms)
+✔ Missing legacy files return a clear 410, not 500, after access checks (33.701554ms)
+✔ Surviving legacy bytes are migrated on access and remain readable without disk (36.400533ms)
+✔ Storage budget rejects new bytes atomically without orphan metadata (17.185438ms)
+✔ Search covers topics, messages, users and all filters (35.312391ms)
+✔ Author filter returns only public topics by the selected player (45.479032ms)
+✔ Complaints support exactly one topic, message or user, no moderation endpoint (123.906461ms)
+✔ Deleted own message is a tombstone, descendants remain, hidden text is not searchable (45.368986ms)
+✔ Root pagination keeps whole reply branches and notification location resolves a page (69.918295ms)
+✔ Closed topics reject replies, hidden and soft-deleted topics are inaccessible (67.969541ms)
+✔ Logout revokes the server session, replayed JWT cookie is rejected (269.110713ms)
+✔ Registration is immediate without mail credentials and email-code endpoints are absent (321.322202ms)
+✔ RBAC rejects guest mutations, regular users and moderator administration (1608.559979ms)
+✔ Public reading and search work with missing, invalid or revoked cookies (55.37175ms)
+✔ Moderator hides and inspects messages without leaking text or attachments publicly (203.673708ms)
+✔ Pin state survives closing, hiding and moving a topic (288.999777ms)
+✔ Moderator can delete and restore material, invalid IDs/status are rejected (118.83034ms)
+✔ Complaint decisions retain reviewer and audit event; journal and queue are paginated (60.315414ms)
+✔ Dictionary matches whole Unicode words and covers title, post and all editing paths (125.386597ms)
+✔ Category/tag administration supports ordering and safe deletion (129.177809ms)
+✔ Forum settings are enforced by server, including registration and attachment policies (102.521257ms)
+✔ Roles change immediately and cannot remove the last active administrator (95.84856ms)
+✔ Timed bans revoke sessions, expose reason on login and expire automatically (727.40687ms)
+✔ Permanent bans can be lifted manually (37.547362ms)
+✔ Account deletion revokes sessions, restoration permits a fresh login (869.788368ms)
+✔ Daily unique activity is durable, deduplicated and UTC-ordered (21.494391ms)
+✔ Admin statistics expose totals without credentials (22.89792ms)
+✔ Support requests require consent, isolate personal data and claim private attachments (135.468116ms)
+✔ Staff can process support requests, users cannot impersonate staff or see the queue (118.063549ms)
+✔ Cleanup does not remove old support attachments (430.814239ms)
+✔ Filenames decode multipart UTF-8 once without corrupting real Unicode (1.98032ms)
+✔ Russian counts include teen exceptions and compound numerals (0.700559ms)
+✔ Draft restoration rejects malformed data and expired uploads (1.496726ms)
+ℹ tests 47
+ℹ suites 0
+ℹ pass 47
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 11251.663111
