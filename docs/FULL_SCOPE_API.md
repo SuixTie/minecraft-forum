@@ -17,7 +17,10 @@
 
 ## Пользователь
 
-- `POST /auth/register` — `username`, `email`, `password`; регистрация может быть отключена администратором.
+- `POST /auth/register` — `username`, `email`, `password` → 202 с `challenge_id`, `expires_at`, `resend_after`. Аккаунт и сессия ещё не созданы.
+- `POST /auth/register/verify` — `challenge_id`, шестизначный `code` (строка) → 201 пользователь + cookie; одноразово, срок 10 минут, до 5 попыток.
+- `POST /auth/register/resend` — `challenge_id` → 202 с новым ID, старый код отменяется. Не чаще 60 секунд, до 5 писем/час на адрес.
+- Регистрация может быть отключена администратором, включая verify/resend. Для новых аккаунтов нужна работающая отправка Brevo; без настроек 503. Подробности и миграция контракта: `EMAIL.md`.
 - `POST /auth/login` — `login`, `password`; `POST /auth/logout` отзывает сессию.
 - `GET/PATCH /me` — личный профиль, ник, биография, `avatar_upload_id`.
 - `POST /uploads` — multipart `file`. Формат, сигнатура, размер, квоты и допустимые типы проверяются сервером.

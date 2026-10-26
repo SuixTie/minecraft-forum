@@ -1,9 +1,13 @@
 import { Router } from "express";
 import bcrypt from "bcrypt";
+import { createHmac, randomInt, randomUUID, timingSafeEqual } from 'node:crypto';
+import type { Prisma, RegistrationChallenge } from '@prisma/client';
+import { registrationMailer, mailConfiguration } from './registration-mail.js';
 import { rateLimit } from "express-rate-limit";
 import { z } from "zod";
 import {
   db,
+  secret,
   auth,
   fail,
   publicUser,
@@ -45,34 +49,109 @@ const fullUser = {
   role_ref: { select: { name: true } },
 } as const;
 
-router.post("/auth/register", limit, async (req, res) => {
-  const input = z
-    .object({ username, email: z.string().email().max(255), password })
-    .parse(req.body);
-  const settings = await currentForumSettings();
-  if (!settings.registration_enabled)
+const verificationLimit = rateLimit({
+  windowMs: 15 * 60 * 1000, limit: 60,
+  standardHeaders: "draft-8", legacyHeaders: false,
+  message: { error: "Слишком много попыток. Попробуйте через 15 минут" },
+});
+const registrationInput = z.object({ username, email: z.string().trim().email().max(255), password });
+const challengeInput = z.object({ challenge_id: z.string().uuid() });
+const codeDigest = (id: string, code: string) =>
+  createHmac('sha256', secret).update(`registration:${id}:${code}`).digest('hex');
+async function registrationAllowed() {
+  if (!(await currentForumSettings()).registration_enabled)
     fail(403, "Регистрация временно отключена администратором");
+}
+async function available(tx: Prisma.TransactionClient, name: string, email: string) {
+  if (await tx.user.findFirst({ where: { OR: [{ username: name }, { email }] }, select: { user_id: true } }))
+    fail(409, 'Ник или email уже используется');
+}
+async function issueCode(tx: Prisma.TransactionClient, input: { username: string; email: string; password_hash: string }, previous: RegistrationChallenge | null) {
+  const now = new Date();
+  if (previous && now.getTime() - previous.sent_at.getTime() < 60000)
+    fail(429, 'Повторный код можно запросить через 60 секунд');
+  const sameWindow = previous && now.getTime() - previous.window_started_at.getTime() < 3600000;
+  if (sameWindow && previous.send_count >= 5)
+    fail(429, 'Лимит писем для этого адреса исчерпан. Попробуйте через час');
+  const dailyLimit = Number(process.env.REGISTRATION_EMAIL_DAILY_LIMIT ?? 280);
+  if (!Number.isInteger(dailyLimit) || dailyLimit < 1 || dailyLimit > 300)
+    fail(503, 'Некорректная настройка лимита писем');
+  const day = new Date(now); day.setUTCHours(0, 0, 0, 0);
+  await tx.registrationMailQuota.upsert({ where: { day }, create: { day }, update: {} });
+  const quota = await tx.registrationMailQuota.updateMany({
+    where: { day, sent_count: { lt: dailyLimit } }, data: { sent_count: { increment: 1 } },
+  });
+  if (!quota.count) fail(429, 'Дневной лимит писем исчерпан. Попробуйте завтра');
+  const challenge_id = randomUUID(), code = String(randomInt(1000000)).padStart(6, '0');
+  const row = await tx.registrationChallenge.upsert({
+    where: { email: input.email },
+    create: { ...input, challenge_id, code_digest: codeDigest(challenge_id, code), expires_at: new Date(+now + 600000), sent_at: now, window_started_at: now },
+    update: { ...input, challenge_id, code_digest: codeDigest(challenge_id, code), expires_at: new Date(+now + 600000), sent_at: now,
+      window_started_at: sameWindow ? previous!.window_started_at : now,
+      send_count: sameWindow ? previous!.send_count + 1 : 1, attempts: 0, consumed_at: null },
+  });
+  // A failed transport rolls back the challenge and quota; no session is issued.
+  await registrationMailer.send(input.email, code);
+  return { challenge_id: row.challenge_id, expires_at: row.expires_at, resend_after: 60 };
+}
+router.post("/auth/register", limit, async (req, res) => {
+  const input = registrationInput.parse(req.body);
+  await registrationAllowed();
+  mailConfiguration(); // Fail closed, including in development: no debug-code response.
+  const email = input.email.toLowerCase();
   const hash = await bcrypt.hash(input.password, 12);
   const result = await db.$transaction(async (tx) => {
-    const role = await tx.role.upsert({
-      where: { name: "user" },
-      create: { name: "user", description: "Зарегистрированный пользователь" },
-      update: {},
-    });
+    await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtextextended(${email}, 7361))`;
+    await available(tx, input.username, email);
+    const previous = await tx.registrationChallenge.findUnique({ where: { email } });
+    return issueCode(tx, { username: input.username, email, password_hash: hash }, previous);
+  }, { timeout: 20000 });
+  res.setHeader('Cache-Control', 'no-store');
+  res.status(202).json(result);
+});
+router.post('/auth/register/resend', limit, async (req, res) => {
+  const input = challengeInput.parse(req.body);
+  await registrationAllowed();
+  mailConfiguration();
+  const result = await db.$transaction(async (tx) => {
+    const candidate = await tx.registrationChallenge.findUnique({ where: input });
+    if (!candidate) fail(400, 'Запрос регистрации недействителен. Заполните форму заново');
+    await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtextextended(${candidate.email}, 7361))`;
+    const row = await tx.registrationChallenge.findUnique({ where: input });
+    if (!row || row.consumed_at) fail(400, 'Запрос регистрации недействителен. Заполните форму заново');
+    await available(tx, row.username, row.email);
+    return issueCode(tx, row, row);
+  }, { timeout: 20000 });
+  res.setHeader('Cache-Control', 'no-store');
+  res.status(202).json(result);
+});
+router.post('/auth/register/verify', verificationLimit, async (req, res) => {
+  const input = challengeInput.extend({ code: z.string().regex(/^\d{6}$/, 'Введите 6 цифр из письма') }).parse(req.body);
+  await registrationAllowed();
+  const result = await db.$transaction(async (tx) => {
+    // Row lock makes attempts durable and prevents concurrent replay creating sessions.
+    await tx.$queryRaw`SELECT challenge_id FROM forum_schema.registration_challenge WHERE challenge_id=${input.challenge_id}::uuid FOR UPDATE`;
+    const row = await tx.registrationChallenge.findUnique({ where: { challenge_id: input.challenge_id } });
+    if (!row || row.consumed_at) return { error: 'Код недействителен или уже использован' };
+    if (+row.expires_at <= Date.now()) return { error: 'Код истёк. Запросите новый' };
+    if (row.attempts >= 5) return { error: 'Лимит попыток исчерпан. Запросите новый код' };
+    const equal = timingSafeEqual(Buffer.from(row.code_digest, 'hex'), Buffer.from(codeDigest(row.challenge_id, input.code), 'hex'));
+    if (!equal) {
+      await tx.registrationChallenge.update({ where: { challenge_id: row.challenge_id }, data: { attempts: { increment: 1 } } });
+      return { error: 'Неверный код подтверждения' };
+    }
+    await available(tx, row.username, row.email);
+    const role = await tx.role.upsert({ where: { name: 'user' }, create: { name: 'user', description: 'Зарегистрированный пользователь' }, update: {} });
     const user = await tx.user.create({
-      data: {
-        username: input.username,
-        email: input.email.toLowerCase(),
-        password_hash: hash,
-        role_id: role.role_id,
-      },
-      select: fullUser,
+      data: { username: row.username, email: row.email, password_hash: row.password_hash, role_id: role.role_id, email_verified_at: new Date() }, select: fullUser,
     });
-    const session = await tx.userSession.create({
-      data: { user_id: user.user_id },
-    });
+    const session = await tx.userSession.create({ data: { user_id: user.user_id } });
+    // Remove the pending password hash and code digest once used, retain the cooldown row.
+    await tx.registrationChallenge.update({ where: { challenge_id: row.challenge_id }, data: { consumed_at: new Date(), password_hash: '', code_digest: '' } });
     return { user, session };
   });
+  res.setHeader('Cache-Control', 'no-store');
+  if ('error' in result) fail(400, result.error!);
   await recordActivity(result.user.user_id);
   setSession(res, result.user.user_id, result.session.token);
   res.status(201).json(result.user);

@@ -695,6 +695,7 @@ function RequireAuth({
     );
   return <>{children}</>;
 }
+type RegistrationChallenge = { challenge_id: string; expires_at: string; resend_after: number };
 function AuthScreen() {
   const { setUser, user } = useContext(Auth),
     forumSettings = useContext(ForumSettingsContext),
@@ -707,7 +708,27 @@ function AuthScreen() {
     [username, setUsername] = useState(""),
     [email, setEmail] = useState(""),
     [password, setPassword] = useState(""),
-    [confirmPassword, setConfirmPassword] = useState("");
+    [confirmPassword, setConfirmPassword] = useState(""),
+    [challenge, setChallenge] = useState<RegistrationChallenge | null>(null),
+    [code, setCode] = useState(""),
+    [resendAt, setResendAt] = useState(0),
+    [now, setNow] = useState(Date.now()),
+    [notice, setNotice] = useState("");
+  useEffect(() => {
+    if (!challenge) return;
+    const timer = window.setInterval(() => setNow(Date.now()), 1000);
+    return () => window.clearInterval(timer);
+  }, [challenge]);
+  async function resend() {
+    if (!challenge || busy) return;
+    setBusy(true); setError(""); setNotice("");
+    try {
+      const next = await api<RegistrationChallenge>("/auth/register/resend", json("POST", { challenge_id: challenge.challenge_id }));
+      setChallenge(next); setCode(""); setResendAt(Date.now() + next.resend_after * 1000); setNow(Date.now());
+      setNotice("Новый код отправлен. Используйте код из последнего письма.");
+    } catch (e) { setError((e as Error).message); }
+    finally { setBusy(false); }
+  }
   useEffect(() => {
     if (!forumSettings.registration_enabled) setRegister(false);
   }, [forumSettings.registration_enabled]);
@@ -718,22 +739,24 @@ function AuthScreen() {
       setError("Регистрация временно отключена администратором");
       return;
     }
-    if (register && password !== confirmPassword) {
+    if (register && !challenge && password !== confirmPassword) {
       setError("Пароли не совпадают");
       return;
     }
     setBusy(true);
     try {
-      setUser(
-        await api<User>(
-          register ? "/auth/register" : "/auth/login",
-          json(
-            "POST",
-            register ? { username, email, password } : { login, password },
-          ),
-        ),
-      );
-      nav("/forum");
+      if (register && !challenge) {
+        const pending = await api<RegistrationChallenge>("/auth/register", json("POST", { username, email, password }));
+        setChallenge(pending); setPassword(""); setConfirmPassword(""); setCode("");
+        setResendAt(Date.now() + pending.resend_after * 1000); setNow(Date.now());
+        setNotice("Письмо отправлено. Если его нет, проверьте папку «Спам».");
+      } else {
+        setUser(await api<User>(
+          register ? "/auth/register/verify" : "/auth/login",
+          json("POST", register ? { challenge_id: challenge!.challenge_id, code } : { login, password }),
+        ));
+        nav("/forum");
+      }
     } catch (e) {
       setError((e as Error).message);
     } finally {
@@ -758,14 +781,21 @@ function AuthScreen() {
         <div className="auth-symbol">
           <Icon name="user" />
         </div>
-        <h2>{register ? "Регистрация" : "Вход на форум"}</h2>
+        <h2>{challenge && register ? "Подтвердите почту" : register ? "Регистрация" : "Вход на форум"}</h2>
         <p className="muted">
           {register
-            ? "Создайте аккаунт, чтобы стать частью форума."
+            ? challenge ? `Введите код из письма на ${email}. Код действует 10 минут.` : "Создайте аккаунт, чтобы стать частью форума."
             : "Войдите, чтобы продолжить обсуждение."}
         </p>
         <form onSubmit={submit}>
           <ErrorBox error={error} />
+          {notice && <p role="status">{notice}</p>}
+          {register && challenge ? (
+            <label>Код из письма
+              <input required autoComplete="one-time-code" inputMode="numeric" pattern="[0-9]{6}" minLength={6} maxLength={6}
+                autoFocus value={code} onChange={(e) => setCode(e.target.value.replace(/[^0-9]/g, ""))} />
+            </label>
+          ) : (<>
           {register ? (
             <>
               <label>
@@ -830,19 +860,27 @@ function AuthScreen() {
               </label>
             </>
           )}
+          </>)}
           <button disabled={busy} className="primary wide">
-            {busy ? "Подождите…" : register ? "Создать аккаунт →" : "Войти →"}
+            {busy ? "Подождите…" : register ? challenge ? "Подтвердить и создать аккаунт →" : "Получить код →" : "Войти →"}
           </button>
         </form>
+        {register && challenge && <div className="verification-actions">
+          <button type="button" disabled={busy || now < resendAt} onClick={resend}>
+            {now < resendAt ? `Повторная отправка через ${Math.ceil((resendAt - now) / 1000)} с` : "Отправить новый код"}
+          </button>
+          <button type="button" className="text-button" disabled={busy} onClick={() => { setChallenge(null); setCode(""); setError(""); setNotice(""); }}>Изменить данные регистрации</button>
+        </div>}
         {forumSettings.registration_enabled ? (
           <p className="auth-switch">
             {register ? "Уже есть аккаунт?" : "Первый раз здесь?"}{" "}
             <button
               className="text-button"
+              disabled={busy}
               onClick={() => {
                 setRegister(!register);
                 setError("");
-                setPassword("");
+                setPassword(""); setConfirmPassword(""); setChallenge(null); setCode(""); setNotice("");
               }}
             >
               {register ? "Войти" : "Зарегистрироваться"}

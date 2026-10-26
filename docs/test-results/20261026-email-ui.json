@@ -1,0 +1,33 @@
+{
+  "results": [
+    {
+      "width": 1440,
+      "twoStepRegistration": true,
+      "noAccountBeforeCode": true,
+      "wrongCodeRetainsForm": true,
+      "cooldown": true,
+      "noOverflow": true,
+      "sessionAfterVerification": true
+    },
+    {
+      "width": 390,
+      "twoStepRegistration": true,
+      "noAccountBeforeCode": true,
+      "wrongCodeRetainsForm": true,
+      "cooldown": true,
+      "noOverflow": true,
+      "sessionAfterVerification": true
+    },
+    {
+      "width": 320,
+      "twoStepRegistration": true,
+      "noAccountBeforeCode": true,
+      "wrongCodeRetainsForm": true,
+      "cooldown": true,
+      "noOverflow": true,
+      "sessionAfterVerification": true
+    }
+  ],
+  "errors": [],
+  "transport": "in-process test double, no real email"
+}
