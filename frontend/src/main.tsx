@@ -179,6 +179,7 @@ function Icon({ name }: { name: string }) {
         <path d="M9 10H18a3 3 0 0 1 3 3v5M9 10l4-4M9 10l4 4" />
       </>
     ),
+    enter: <path d="m9 10-5 5 5 5M20 4v7a4 4 0 0 1-4 4H4" />,
     search: (
       <>
         <circle cx="10.5" cy="10.5" r="6.5" />
@@ -476,8 +477,8 @@ function Layout() {
               placeholder="Найти тему, сообщение, игрока…"
               maxLength={200}
             />
-            <button className="icon" aria-label="Найти">
-              <Icon name="search" />
+            <button type="submit" className="icon" aria-label="Найти" title="Найти (Enter)">
+              <Icon name="enter" />
             </button>
           </form>
           <div className="header-actions">
