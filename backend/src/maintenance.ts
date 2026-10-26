@@ -4,8 +4,6 @@ import { unlink } from 'node:fs/promises';
 import path from 'node:path';
 const cutoff = new Date(Date.now() - 24 * 3600000);
 try {
-  const pending = await db.registrationChallenge.deleteMany({ where: { sent_at: { lt: cutoff } } });
-  const quotas = await db.registrationMailQuota.deleteMany({ where: { day: { lt: new Date(Date.now() - 7 * 86400000) } } });
   const result = await db.userSession.updateMany({
     where: { started_at: { lt: cutoff }, ended_at: null },
     data: { ended_at: new Date() },
@@ -34,7 +32,7 @@ try {
       removed++;
     }
   }
-  console.log(JSON.stringify({ pendingRegistrationsRemoved: pending.count, oldMailQuotasRemoved: quotas.count, sessionsClosed: result.count, unusedFilesRemoved: removed }));
+  console.log(JSON.stringify({ sessionsClosed: result.count, unusedFilesRemoved: removed }));
 } finally {
   await db.$disconnect();
 }

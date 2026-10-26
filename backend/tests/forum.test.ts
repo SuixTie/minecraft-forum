@@ -1,5 +1,3 @@
-import { mockEmailProvider, deliveries } from './mail-fixture.js';
-mockEmailProvider();
 import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import request from 'supertest';
@@ -26,11 +24,11 @@ let alice: number,
   nested: number,
   upload: string,
   attachment: number;
-const post = (agent: typeof a, path: string, body: unknown) => agent.post('/api' + path).set('Origin', origin).send(body);
-async function register(agent: typeof a, body: unknown) {
-  const start = await post(agent, '/auth/register', body).expect(202);
-  return post(agent, '/auth/register/verify', { challenge_id: start.body.challenge_id, code: deliveries.at(-1)!.code }).expect(201);
-}
+const post = (agent: typeof a, path: string, body: unknown) =>
+  agent
+    .post('/api' + path)
+    .set('Origin', origin)
+    .send(body);
 const patch = (agent: typeof a, path: string, body: unknown) =>
   agent
     .patch('/api' + path)
@@ -44,7 +42,7 @@ const put = (agent: typeof a, path: string, body: unknown) =>
 const del = (agent: typeof a, path: string) => agent.delete('/api' + path).set('Origin', origin);
 before(async () => {
   await db.$executeRawUnsafe(
-    'TRUNCATE forum_schema.registration_challenge, forum_schema.registration_mail_quota, forum_schema.role, forum_schema.users, forum_schema.category, forum_schema.tag RESTART IDENTITY CASCADE',
+    'TRUNCATE forum_schema.role, forum_schema.users, forum_schema.category, forum_schema.tag RESTART IDENTITY CASCADE',
   );
   category = (await db.category.create({ data: { name: 'Выживание', description: 'Тест' } }))
     .category_id;
@@ -87,21 +85,21 @@ test('Reject cross-origin mutations, invalid registration and too long bcrypt in
   }).expect(400);
 });
 test('Register accounts, cookie is HttpOnly, stored password is bcrypt', async () => {
-  const r = await register(a, {
+  const r = await post(a, '/auth/register', {
     username: 'Alice',
     email: 'Alice@example.com',
     password: 'Strong-pass-123',
-  });
+  }).expect(201);
   alice = r.body.user_id;
   assert.ok(String(r.headers['set-cookie']).includes('HttpOnly'));
   assert.ok(String(r.headers['set-cookie']).includes('SameSite=Strict'));
   assert.ok(!('password_hash' in r.body));
   bob = (
-    await register(b, {
+    await post(b, '/auth/register', {
       username: 'Bob',
       email: 'bob@example.com',
       password: 'Strong-pass-123',
-    })
+    }).expect(201)
   ).body.user_id;
   const user = await db.user.findUniqueOrThrow({ where: { user_id: alice } });
   assert.ok(user.password_hash.startsWith('$2'));
@@ -430,4 +428,18 @@ test('Logout revokes the server session, replayed JWT cookie is rejected', async
   const cookie = String(login.headers['set-cookie'][0]).split(';')[0];
   await post(c, '/auth/logout', {}).expect(204);
   await request(app).get('/api/me').set('Cookie', cookie).expect(401);
+});
+
+test('Registration is immediate without mail credentials and email-code endpoints are absent', async () => {
+  assert.equal(process.env.BREVO_API_KEY, undefined);
+  const c = request.agent(app);
+  const registered = await post(c, '/auth/register', {
+    username: 'NoEmailVerification', email: 'no-email-verification@example.test', password: 'Strong-pass-123',
+  }).expect(201);
+  assert.ok(registered.body.user_id);
+  assert.equal(registered.body.challenge_id, undefined);
+  assert.ok(String(registered.headers['set-cookie']).includes('HttpOnly'));
+  await c.get('/api/me').expect(200);
+  await post(c, '/auth/register/verify', { code: '123456' }).expect(404);
+  await post(c, '/auth/register/resend', {}).expect(404);
 });

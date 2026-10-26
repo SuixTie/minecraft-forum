@@ -1,5 +1,3 @@
-import { mockEmailProvider, deliveries } from './mail-fixture.js';
-mockEmailProvider();
 import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import request from 'supertest';
@@ -20,12 +18,11 @@ const patch = (a: Agent, p: string, body: unknown) => a.patch('/api' + p).set('O
 const del = (a: Agent, p: string) => a.delete('/api' + p).set('Origin', origin);
 let adminId: number, modId: number, userId: number, victimId: number, category: number, secondCategory: number, topic: number, message: number, complaint: number, fileUrl: string;
 before(async () => {
-  await db.$executeRawUnsafe('TRUNCATE forum_schema.registration_challenge, forum_schema.registration_mail_quota, forum_schema.role, forum_schema.users, forum_schema.category, forum_schema.tag, forum_schema.forum_settings, forum_schema.banned_words RESTART IDENTITY CASCADE');
+  await db.$executeRawUnsafe('TRUNCATE forum_schema.role, forum_schema.users, forum_schema.category, forum_schema.tag, forum_schema.forum_settings, forum_schema.banned_words RESTART IDENTITY CASCADE');
   category = (await db.category.create({ data: { name: 'Основной раздел' } })).category_id;
   secondCategory = (await db.category.create({ data: { name: 'Второй раздел' } })).category_id;
   for (const [a, name, role] of [[admin, 'Admin', 'admin'], [mod, 'Moderator', 'moderator'], [user, 'Player', 'user'], [victim, 'Visitor', 'user']] as const) {
-    const start = await post(a, '/auth/register', { username: name, email: `${name.toLowerCase()}@example.test`, password }).expect(202);
-    const r = await post(a, '/auth/register/verify', { challenge_id: start.body.challenge_id, code: deliveries.at(-1)!.code }).expect(201);
+    const r = await post(a, '/auth/register', { username: name, email: `${name.toLowerCase()}@example.test`, password }).expect(201);
     const row = await db.role.upsert({ where: { name: role }, create: { name: role }, update: {} });
     await db.user.update({ where: { user_id: r.body.user_id }, data: { role_id: row.role_id } });
     if (role === 'admin') adminId = r.body.user_id;
