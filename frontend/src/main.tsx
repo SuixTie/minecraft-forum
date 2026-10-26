@@ -38,6 +38,7 @@ import type {
   ForumSettings,
 } from "./types";
 import "./style.css";
+import { AppearanceSettings, initializeTheme } from "./theme";
 import { noun } from "./russian";
 import { emptyDraft, readDraft, type TopicDraft } from "./topic-draft";
 const AdminPanel = lazy(() => import("./staff").then((m) => ({ default: m.AdminPanel })));
@@ -1076,6 +1077,7 @@ function SettingsPage() {
       </div>
       <div className="settings-layout">
         <section>
+          <AppearanceSettings />
           <h2>Учётная запись</h2>
           <EditProfile
             inline
@@ -3365,6 +3367,7 @@ function Notifications() {
     </>
   );
 }
+initializeTheme();
 createRoot(document.getElementById("root")!).render(
   <React.StrictMode>
     <App />

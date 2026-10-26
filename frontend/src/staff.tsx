@@ -1109,7 +1109,7 @@ export function AdminPanel() {
                     <b>
                       <span
                         className="tag"
-                        style={t.color ? { color: t.color } : undefined}
+                        style={t.color ? ({ color: `var(--tag-text, ${t.color})`, "--tag-color": t.color } as React.CSSProperties) : undefined}
                       >
                         {t.name}
                       </span>
