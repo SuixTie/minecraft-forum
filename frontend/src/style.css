@@ -4119,3 +4119,14 @@ form.staff-card > label {
 .version-hint { margin: 8px 0 0; font-size: 12px; line-height: 1.5; }
 .topic-version-field { margin-bottom: 24px; }
 .topic-version-field label { margin-bottom: 0; }
+
+/* Dark action buttons use their own palette; badges and status indicators keep their contrast. */
+:root[data-theme="dark"] .primary {
+  --theme-action: #333333;
+  --theme-action-muted: #242424;
+  --theme-on-action: #ededed;
+  --green: #757575;
+}
+:root[data-theme="dark"] .primary:hover:not(:disabled) {
+  --theme-action: #444444;
+}
