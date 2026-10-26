@@ -1087,7 +1087,6 @@ function SettingsPage() {
       </div>
       <div className="settings-layout">
         <section>
-          <AppearanceSettings />
           <h2>Учётная запись</h2>
           <EditProfile
             inline
@@ -1119,6 +1118,7 @@ function SettingsPage() {
           </section>
         </aside>
       </div>
+      <AppearanceSettings />
     </>
   );
 }

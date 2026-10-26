@@ -4108,7 +4108,7 @@ form.staff-card > label {
   border: 1px solid #757575;
   border-radius: 3px;
 }
-.appearance-settings { margin: 0 0 32px; padding: 0 0 24px; border-bottom: 1px solid var(--border); }
+.appearance-settings { margin: 32px 0 0; padding: 24px 0; border-top: 1px solid var(--border); }
 .appearance-settings label { max-width: 420px; margin: 16px 0 12px; }
 .appearance-settings p { max-width: 680px; margin: 0; font-size: 14px; line-height: 1.6; }
 
