@@ -3847,6 +3847,32 @@ dialog::backdrop {
 .staff-topic-menu > div {
   min-width: 190px;
 }
+.staff-settings {
+  display: grid;
+  gap: 18px;
+}
+.setting-checkbox {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 0;
+}
+.setting-checkbox input {
+  width: auto;
+  margin: 0;
+}
+.file-type-options {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px 24px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  padding: 14px;
+}
+.file-type-options legend {
+  padding: 0 6px;
+  font-weight: 700;
+}
 @media (max-width: 720px) {
   .staff-grid {
     grid-template-columns: 1fr;

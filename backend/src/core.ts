@@ -73,6 +73,27 @@ export async function refreshExpiredBan(user_id: number): Promise<boolean> {
   });
   return user?.account_status === "banned";
 }
+export async function activeBanNotice(user_id: number): Promise<string> {
+  const ban = await db.ban.findFirst({
+    where: {
+      banned_user_id: user_id,
+      unban_date: null,
+      OR: [{ ends_at: null }, { ends_at: { gt: new Date() } }],
+    },
+    orderBy: { started_at: "desc" },
+    select: { reason: true, ends_at: true },
+  });
+  if (!ban) return "Аккаунт заблокирован";
+  const term = ban.ends_at ? `до ${ban.ends_at.toISOString()}` : "бессрочно";
+  return `Аккаунт заблокирован. Причина: ${ban.reason}. Срок: ${term}.`;
+}
+export async function currentForumSettings() {
+  return db.forumSettings.upsert({
+    where: { setting_id: 1 },
+    create: { setting_id: 1 },
+    update: {},
+  });
+}
 export async function optionalAuth(
   req: Request,
   res: Response,
@@ -94,12 +115,12 @@ export async function auth(req: Request, res: Response, next: NextFunction) {
       where: { token: sid },
       include: { user_ref: { select: { account_status: true } } },
     });
-    if (!session || session.user_id !== uid || session.ended_at)
-      fail(401, "Войдите в аккаунт");
+    if (!session || session.user_id !== uid) fail(401, "Войдите в аккаунт");
     if (session.user_ref.account_status === "banned") {
       const stillBanned = await refreshExpiredBan(uid);
-      if (stillBanned) fail(403, "Доступ ограничен блокировкой аккаунта");
+      if (stillBanned) fail(403, await activeBanNotice(uid));
     }
+    if (session.ended_at) fail(401, "Войдите в аккаунт");
     const currentUser = await db.user.findUnique({
       where: { user_id: uid },
       select: { account_status: true },
@@ -113,8 +134,10 @@ export async function auth(req: Request, res: Response, next: NextFunction) {
     (req as AuthRequest).sid = sid;
     next();
   } catch (e) {
-    if (e instanceof HttpError)
-      return res.status(e.status).json({ error: e.message });
+    if (e instanceof HttpError) {
+      res.status(e.status).json({ error: e.message });
+      return;
+    }
     if (
       e instanceof Prisma.PrismaClientKnownRequestError ||
       e instanceof Prisma.PrismaClientInitializationError

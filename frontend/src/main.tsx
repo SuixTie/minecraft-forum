@@ -33,6 +33,7 @@ import type {
   List,
   Thread,
   Notice,
+  ForumSettings,
 } from "./types";
 import "./style.css";
 import { noun } from "./russian";
@@ -50,6 +51,21 @@ const Catalog = createContext<{ categories: Category[]; tags: Tag[] }>({
   categories: [],
   tags: [],
 });
+const defaultForumSettings: ForumSettings = {
+  registration_enabled: true,
+  allowed_file_types: [
+    "image/png",
+    "image/jpeg",
+    "image/gif",
+    "image/webp",
+    "application/pdf",
+    "application/zip",
+    "text/plain",
+  ],
+  max_file_size_mb: 10,
+  max_attachments_per_message: 5,
+};
+const ForumSettingsContext = createContext<ForumSettings>(defaultForumSettings);
 const date = (s: string) =>
   new Date(s).toLocaleString("ru-RU", {
     day: "numeric",
@@ -324,7 +340,9 @@ function App() {
     [catalog, setCatalog] = useState<{ categories: Category[]; tags: Tag[] }>({
       categories: [],
       tags: [],
-    });
+    }),
+    [forumSettings, setForumSettings] =
+      useState<ForumSettings>(defaultForumSettings);
   useEffect(() => {
     api<User>("/me")
       .then(setUser)
@@ -340,6 +358,19 @@ function App() {
       .catch((e) => setToast(e.message));
   }, [user?.user_id]);
   useEffect(() => {
+    let alive = true;
+    const refresh = () =>
+      api<ForumSettings>("/public-settings")
+        .then((settings) => alive && setForumSettings(settings))
+        .catch((e) => alive && setToast(e.message));
+    refresh();
+    window.addEventListener("forum-settings-updated", refresh);
+    return () => {
+      alive = false;
+      window.removeEventListener("forum-settings-updated", refresh);
+    };
+  }, []);
+  useEffect(() => {
     if (!toast) return;
     const t = setTimeout(() => setToast(""), 6000);
     return () => clearTimeout(t);
@@ -348,23 +379,25 @@ function App() {
   return (
     <Auth.Provider value={{ user, setUser }}>
       <Toast.Provider value={setToast}>
-        <Catalog.Provider value={catalog}>
-          <BrowserRouter>
-            <Layout />
-          </BrowserRouter>
-          {toast && (
-            <div className="toast" role="status">
-              {toast}
-              <button
-                className="icon"
-                aria-label="Закрыть уведомление"
-                onClick={() => setToast("")}
-              >
-                ×
-              </button>
-            </div>
-          )}
-        </Catalog.Provider>
+        <ForumSettingsContext.Provider value={forumSettings}>
+          <Catalog.Provider value={catalog}>
+            <BrowserRouter>
+              <Layout />
+            </BrowserRouter>
+            {toast && (
+              <div className="toast" role="status">
+                {toast}
+                <button
+                  className="icon"
+                  aria-label="Закрыть уведомление"
+                  onClick={() => setToast("")}
+                >
+                  ×
+                </button>
+              </div>
+            )}
+          </Catalog.Provider>
+        </ForumSettingsContext.Provider>
       </Toast.Provider>
     </Auth.Provider>
   );
@@ -372,6 +405,7 @@ function App() {
 function Layout() {
   const { user, setUser } = useContext(Auth),
     toast = useContext(Toast),
+    forumSettings = useContext(ForumSettingsContext),
     nav = useNavigate(),
     location = useLocation();
   const [search, setSearch] = useState(""),
@@ -478,9 +512,11 @@ function Layout() {
                 <Link className="secondary" to="/auth">
                   Войти
                 </Link>
-                <Link className="primary" to="/auth?register=1">
-                  Зарегистрироваться
-                </Link>
+                {forumSettings.registration_enabled && (
+                  <Link className="primary" to="/auth?register=1">
+                    Зарегистрироваться
+                  </Link>
+                )}
               </>
             )}
           </div>
@@ -652,6 +688,7 @@ function RequireAuth({
 }
 function AuthScreen() {
   const { setUser, user } = useContext(Auth),
+    forumSettings = useContext(ForumSettingsContext),
     nav = useNavigate(),
     [authParams] = useSearchParams(),
     [register, setRegister] = useState(authParams.get("register") === "1"),
@@ -662,9 +699,16 @@ function AuthScreen() {
     [email, setEmail] = useState(""),
     [password, setPassword] = useState(""),
     [confirmPassword, setConfirmPassword] = useState("");
+  useEffect(() => {
+    if (!forumSettings.registration_enabled) setRegister(false);
+  }, [forumSettings.registration_enabled]);
   async function submit(e: React.FormEvent) {
     e.preventDefault();
     setError("");
+    if (register && !forumSettings.registration_enabled) {
+      setError("Регистрация временно отключена администратором");
+      return;
+    }
     if (register && password !== confirmPassword) {
       setError("Пароли не совпадают");
       return;
@@ -781,19 +825,25 @@ function AuthScreen() {
             {busy ? "Подождите…" : register ? "Создать аккаунт →" : "Войти →"}
           </button>
         </form>
-        <p className="auth-switch">
-          {register ? "Уже есть аккаунт?" : "Первый раз здесь?"}{" "}
-          <button
-            className="text-button"
-            onClick={() => {
-              setRegister(!register);
-              setError("");
-              setPassword("");
-            }}
-          >
-            {register ? "Войти" : "Зарегистрироваться"}
-          </button>
-        </p>
+        {forumSettings.registration_enabled ? (
+          <p className="auth-switch">
+            {register ? "Уже есть аккаунт?" : "Первый раз здесь?"}{" "}
+            <button
+              className="text-button"
+              onClick={() => {
+                setRegister(!register);
+                setError("");
+                setPassword("");
+              }}
+            >
+              {register ? "Войти" : "Зарегистрироваться"}
+            </button>
+          </p>
+        ) : (
+          <p className="muted">
+            Регистрация временно отключена администратором.
+          </p>
+        )}
         <small className="muted">
           Темы, категории и поиск доступны без входа. Войдите, чтобы публиковать
           и взаимодействовать.
@@ -1467,6 +1517,7 @@ function Editor({
   onSubmit: (body: string, ids: string[]) => Promise<void>;
   onCancel?: () => void;
 }) {
+  const forumSettings = useContext(ForumSettingsContext);
   const [body, setBody] = useState(initial),
     [uploads, setUploads] = useState<Upload[]>(initialUploads),
     [busy, setBusy] = useState(false),
@@ -1475,6 +1526,19 @@ function Editor({
     [preview, setPreview] = useState(false);
   const area = useRef<HTMLTextAreaElement>(null),
     input = useRef<HTMLInputElement>(null);
+  const extensionsByType: Record<string, string[]> = {
+    "image/png": [".png"],
+    "image/jpeg": [".jpg", ".jpeg"],
+    "image/gif": [".gif"],
+    "image/webp": [".webp"],
+    "application/pdf": [".pdf"],
+    "application/zip": [".zip"],
+    "text/plain": [".txt"],
+  };
+  const acceptedExtensions = forumSettings.allowed_file_types.flatMap(
+    (type) => extensionsByType[type] || [],
+  );
+  const accept = acceptedExtensions.join(",");
   useEffect(() => {
     onDraftChange?.(body, uploads);
   }, [body, uploads, onDraftChange]);
@@ -1492,12 +1556,19 @@ function Editor({
   }
   async function upload(file?: File) {
     if (!file) return;
-    if (uploads.length >= 5) {
-      setError("Не более 5 вложений");
+    if (uploads.length >= forumSettings.max_attachments_per_message) {
+      setError(
+        `Не более ${forumSettings.max_attachments_per_message} вложений`,
+      );
       return;
     }
-    if (file.size > 10 * 1024 * 1024) {
-      setError("Размер файла — не более 10 МБ");
+    if (file.size > forumSettings.max_file_size_mb * 1024 * 1024) {
+      setError(`Размер файла — не более ${forumSettings.max_file_size_mb} МБ`);
+      return;
+    }
+    const extension = "." + file.name.split(".").pop()?.toLowerCase();
+    if (!acceptedExtensions.includes(extension)) {
+      setError("Этот тип файла не разрешён администратором");
       return;
     }
     setUploading(true);
@@ -1632,20 +1703,28 @@ function Editor({
             ref={input}
             type="file"
             aria-label="Прикрепить файл к сообщению"
-            accept=".png,.jpg,.jpeg,.gif,.webp,.pdf,.zip,.txt"
+            accept={accept}
             className="sr-only"
             tabIndex={-1}
             onChange={(e) => upload(e.target.files?.[0])}
           />
           <button
-            disabled={uploading || busy || uploads.length >= 5}
+            disabled={
+              uploading ||
+              busy ||
+              uploads.length >= forumSettings.max_attachments_per_message ||
+              acceptedExtensions.length === 0
+            }
             className="secondary"
             type="button"
             onClick={() => input.current?.click()}
           >
             {uploading ? "Загружаем…" : "＋ Прикрепить файл"}
           </button>
-          <small className="muted">До 5 файлов, по 10 МБ</small>
+          <small className="muted">
+            До {forumSettings.max_attachments_per_message} файлов, по{" "}
+            {forumSettings.max_file_size_mb} МБ
+          </small>
         </div>
         <div className="button-row">
           {onCancel && (
@@ -3098,8 +3177,22 @@ function EditProfile({
   );
 }
 function Help() {
-  const { categories } = useContext(Catalog);
+  const { categories } = useContext(Catalog),
+    settings = useContext(ForumSettingsContext);
   const help = categories.find((c) => c.name === "Помощь игрокам");
+  const typeLabels: Record<string, string> = {
+    "image/png": "PNG",
+    "image/jpeg": "JPEG",
+    "image/gif": "GIF",
+    "image/webp": "WebP",
+    "application/pdf": "PDF",
+    "application/zip": "ZIP",
+    "text/plain": "TXT в UTF-8",
+  };
+  const allowedTypes = settings.allowed_file_types
+    .map((type) => typeLabels[type])
+    .filter(Boolean)
+    .join(", ");
   return (
     <>
       <div className="page-heading">
@@ -3130,10 +3223,11 @@ function Help() {
         </p>
         <h2>Файлы и изображения</h2>
         <p>
-          До 5 вложений к сообщению, размер каждого — не более 10 МБ. Разрешены
-          PNG, JPEG, GIF, WebP, PDF, ZIP и TXT в UTF-8. SVG, HTML и исполняемые
-          файлы не принимаются. Архивы и документы скачиваются, а не выполняются
-          на сайте.
+          До {settings.max_attachments_per_message} вложений к сообщению, размер
+          каждого — не более {settings.max_file_size_mb} МБ. Разрешены:{" "}
+          {allowedTypes || "загрузка файлов временно отключена"}. SVG, HTML и
+          исполняемые файлы не принимаются. Архивы и документы скачиваются, а не
+          выполняются на сайте.
         </p>
         <h2>Уведомления и жалобы</h2>
         <p>

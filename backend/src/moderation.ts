@@ -8,6 +8,7 @@ import {
   fail,
   publicUser,
   refreshExpiredBan,
+  currentForumSettings,
   type AuthRequest,
 } from "./core.js";
 
@@ -399,6 +400,59 @@ router.get("/admin/stats", async (req, res) => {
   res.json({ users, topics, messages, complaints, bannedUsers });
 });
 
+const allowedFileTypes = z.enum([
+  "image/png",
+  "image/jpeg",
+  "image/gif",
+  "image/webp",
+  "application/pdf",
+  "application/zip",
+  "text/plain",
+]);
+
+router.get("/admin/settings", async (req, res) => {
+  await requireAdmin(req);
+  const settings = await currentForumSettings();
+  res.json({
+    registration_enabled: settings.registration_enabled,
+    allowed_file_types: settings.allowed_file_types,
+    max_file_size_mb: settings.max_file_size_mb,
+    max_attachments_per_message: settings.max_attachments_per_message,
+  });
+});
+
+router.patch("/admin/settings", async (req, res) => {
+  await requireAdmin(req);
+  const input = z
+    .object({
+      registration_enabled: z.boolean().optional(),
+      allowed_file_types: z.array(allowedFileTypes).min(1).max(7).optional(),
+      max_file_size_mb: z.number().int().min(1).max(50).optional(),
+      max_attachments_per_message: z.number().int().min(1).max(5).optional(),
+    })
+    .refine((value) => Object.keys(value).length > 0)
+    .parse(req.body);
+  await currentForumSettings();
+  const settings = await db.forumSettings.update({
+    where: { setting_id: 1 },
+    data: input,
+  });
+  await db.moderationEvent.create({
+    data: {
+      executor_type: "user",
+      executor_user_id: (req as AuthRequest).uid,
+      action: "update_forum_settings",
+      reason: `Изменены параметры: ${Object.keys(input).join(", ")}`,
+    },
+  });
+  res.json({
+    registration_enabled: settings.registration_enabled,
+    allowed_file_types: settings.allowed_file_types,
+    max_file_size_mb: settings.max_file_size_mb,
+    max_attachments_per_message: settings.max_attachments_per_message,
+  });
+});
+
 // Daily active users in the current month, based on authenticated session activity.
 router.get("/admin/online", async (req, res) => {
   await requireAdmin(req);
@@ -454,6 +508,66 @@ router.patch("/admin/users/:id/role", async (req, res) => {
   res.json(updated);
 });
 
+router.patch("/admin/users/:id/status", async (req, res) => {
+  await requireAdmin(req);
+  const target_user_id = id(req.params.id);
+  const status = z.enum(["active", "deleted"]).parse(req.body.status);
+  const executor_id = (req as AuthRequest).uid;
+  const target = await db.user.findUnique({
+    where: { user_id: target_user_id },
+    select: {
+      account_status: true,
+      role_ref: { select: { name: true } },
+    },
+  });
+  if (!target) fail(404, "Пользователь не найден");
+  if (target.account_status === status) {
+    res.json({ account_status: status });
+    return;
+  }
+  if (status === "deleted" && target_user_id === executor_id)
+    fail(409, "Нельзя удалить собственную учётную запись администратора");
+  if (status === "deleted" && target.role_ref?.name === "admin") {
+    const activeAdmins = await db.user.count({
+      where: {
+        account_status: "active",
+        role_ref: { name: "admin" },
+      },
+    });
+    if (activeAdmins <= 1)
+      fail(
+        409,
+        "Нельзя удалить последнюю активную учётную запись администратора",
+      );
+  }
+  const now = new Date();
+  await db.$transaction(async (tx) => {
+    if (status === "active")
+      await tx.ban.updateMany({
+        where: { banned_user_id: target_user_id, unban_date: null },
+        data: { unban_date: now },
+      });
+    else
+      await tx.userSession.updateMany({
+        where: { user_id: target_user_id, ended_at: null },
+        data: { ended_at: now },
+      });
+    await tx.user.update({
+      where: { user_id: target_user_id },
+      data: { account_status: status },
+    });
+    await tx.moderationEvent.create({
+      data: {
+        executor_type: "user",
+        executor_user_id: executor_id,
+        target_user_id,
+        action: status === "deleted" ? "delete_account" : "restore_account",
+      },
+    });
+  });
+  res.json({ account_status: status });
+});
+
 // Admin user list (full, with account_status)
 router.get("/admin/users", async (req, res) => {
   await requireAdmin(req);
@@ -478,23 +592,31 @@ router.get("/admin/users", async (req, res) => {
 // Category CRUD
 router.post("/admin/categories", async (req, res) => {
   await requireAdmin(req);
-  const { name, description } = z
+  const { name, description, sort_order } = z
     .object({
       name: z.string().trim().min(1).max(100),
       description: z.string().trim().max(1000).optional(),
+      sort_order: z.number().int().min(0).max(1000000).optional(),
     })
     .parse(req.body);
-  const cat = await db.category.create({ data: { name, description } });
+  const order =
+    sort_order ??
+    ((await db.category.aggregate({ _max: { sort_order: true } }))._max
+      .sort_order ?? 0) + 1;
+  const cat = await db.category.create({
+    data: { name, description, sort_order: order },
+  });
   res.status(201).json(cat);
 });
 
 router.patch("/admin/categories/:id", async (req, res) => {
   await requireAdmin(req);
   const category_id = id(req.params.id);
-  const { name, description } = z
+  const { name, description, sort_order } = z
     .object({
       name: z.string().trim().min(1).max(100).optional(),
       description: z.string().trim().max(1000).nullable().optional(),
+      sort_order: z.number().int().min(0).max(1000000).optional(),
     })
     .parse(req.body);
   const cat = await db.category.update({
@@ -502,6 +624,7 @@ router.patch("/admin/categories/:id", async (req, res) => {
     data: {
       ...(name !== undefined && { name }),
       ...(description !== undefined && { description }),
+      ...(sort_order !== undefined && { sort_order }),
     },
   });
   res.json(cat);

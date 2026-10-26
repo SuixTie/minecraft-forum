@@ -11,6 +11,8 @@ import {
   cookieOptions,
   serial,
   refreshExpiredBan,
+  activeBanNotice,
+  currentForumSettings,
   type AuthRequest,
 } from "./core.js";
 export const router = Router();
@@ -46,6 +48,9 @@ router.post("/auth/register", limit, async (req, res) => {
   const input = z
     .object({ username, email: z.string().email().max(255), password })
     .parse(req.body);
+  const settings = await currentForumSettings();
+  if (!settings.registration_enabled)
+    fail(403, "Регистрация временно отключена администратором");
   const hash = await bcrypt.hash(input.password, 12);
   const result = await db.$transaction(async (tx) => {
     const role = await tx.role.upsert({
@@ -96,7 +101,7 @@ router.post("/auth/login", limit, async (req, res) => {
   if (!user || !valid) fail(401, "Неверный логин или пароль");
   if (user.account_status === "banned") {
     const stillBanned = await refreshExpiredBan(user.user_id);
-    if (stillBanned) fail(403, "Аккаунт заблокирован");
+    if (stillBanned) fail(403, await activeBanNotice(user.user_id));
     user.account_status = "active";
   }
   if (user.account_status === "deleted") fail(401, "Неверный логин или пароль");

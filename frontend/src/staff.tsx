@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { api, json } from "./api";
-import type { Category, List, Tag, User } from "./types";
+import type { Category, ForumSettings, List, Tag, User } from "./types";
 
 type StaffUser = User & {
   email?: string;
@@ -51,6 +51,15 @@ const roleLabels: Record<string, string> = {
   user: "Пользователь",
   moderator: "Модератор",
   admin: "Администратор",
+};
+const fileTypeLabels: Record<string, string> = {
+  "image/png": "PNG",
+  "image/jpeg": "JPEG",
+  "image/gif": "GIF",
+  "image/webp": "WebP",
+  "application/pdf": "PDF",
+  "application/zip": "ZIP",
+  "text/plain": "TXT (UTF-8)",
 };
 
 function ErrorLine({ value }: { value: string }) {
@@ -507,8 +516,10 @@ export function ModerationPanel() {
                   </p>
                   {u.ban_banned_user_id_links?.[0] && (
                     <small>
-                      Причина: {u.ban_banned_user_id_links[0].reason} · до{" "}
-                      {fmt(u.ban_banned_user_id_links[0].ends_at)}
+                      Причина: {u.ban_banned_user_id_links[0].reason} ·{" "}
+                      {u.ban_banned_user_id_links[0].ends_at
+                        ? `до ${fmt(u.ban_banned_user_id_links[0].ends_at)}`
+                        : "бессрочно"}
                     </small>
                   )}
                 </div>
@@ -610,6 +621,9 @@ export function AdminPanel() {
     categories: Category[];
     tags: Tag[];
   } | null>(null);
+  const [settingsDraft, setSettingsDraft] = useState<ForumSettings | null>(
+    null,
+  );
   const [users, setUsers] = useState<List<StaffUser> | null>(null);
   const [userQuery, setUserQuery] = useState("");
   const [appliedQuery, setAppliedQuery] = useState("");
@@ -637,14 +651,16 @@ export function AdminPanel() {
       api<List<StaffUser>>(
         `/admin/users?page=${page}&q=${encodeURIComponent(appliedQuery)}`,
       ),
+      api<ForumSettings>("/admin/settings"),
     ])
-      .then(([s, a, c, w, u]) => {
+      .then(([s, a, c, w, u, fs]) => {
         if (!alive) return;
         setStats(s);
         setActivity(a);
         setCatalog(c);
         setWords(w);
         setUsers(u);
+        setSettingsDraft(fs);
       })
       .catch((e) => alive && setError((e as Error).message));
     return () => {
@@ -695,6 +711,27 @@ export function AdminPanel() {
       api(`/admin/users/${u.user_id}/role`, json("PATCH", { role })),
     );
   }
+  async function saveSettings(e: React.FormEvent) {
+    e.preventDefault();
+    if (!settingsDraft) return;
+    await act(async () => {
+      const saved = await api<ForumSettings>(
+        "/admin/settings",
+        json("PATCH", settingsDraft),
+      );
+      setSettingsDraft(saved);
+      window.dispatchEvent(new Event("forum-settings-updated"));
+    });
+  }
+  async function setAccountStatus(u: StaffUser) {
+    const status = u.account_status === "deleted" ? "active" : "deleted";
+    const action = status === "deleted" ? "Удалить" : "Восстановить";
+    if (!confirm(`${action} учётную запись пользователя «${u.username}»?`))
+      return;
+    await act(() =>
+      api(`/admin/users/${u.user_id}/status`, json("PATCH", { status })),
+    );
+  }
   const barMax = Math.max(1, ...activity.map((x) => x.count));
 
   return (
@@ -717,6 +754,7 @@ export function AdminPanel() {
           ["catalog", "Категории и теги"],
           ["users", "Пользователи и роли"],
           ["words", "Запрещённые слова"],
+          ["settings", "Настройки форума"],
         ]}
       />
       <ErrorLine value={error} />
@@ -825,7 +863,8 @@ export function AdminPanel() {
                     <b>{c.name}</b>
                     <p className="muted">
                       {c.description || "Без описания"} ·{" "}
-                      {c._count.topic_category_id_links} тем
+                      {c._count.topic_category_id_links} тем · порядок{" "}
+                      {c.sort_order}
                     </p>
                   </div>
                   <div className="button-row">
@@ -840,10 +879,22 @@ export function AdminPanel() {
                           c.description || "",
                         );
                         if (description === null) return;
+                        const orderText = prompt(
+                          "Порядок отображения (меньше = выше)",
+                          String(c.sort_order),
+                        );
+                        if (orderText === null) return;
+                        const sort_order = Number(orderText);
+                        if (!Number.isInteger(sort_order) || sort_order < 0) {
+                          setError(
+                            "Порядок должен быть целым числом не меньше 0",
+                          );
+                          return;
+                        }
                         void act(() =>
                           api(
                             `/admin/categories/${c.category_id}`,
-                            json("PATCH", { name, description }),
+                            json("PATCH", { name, description, sort_order }),
                           ),
                         );
                       }}
@@ -978,6 +1029,17 @@ export function AdminPanel() {
                 >
                   Сохранить роль
                 </button>
+                <button
+                  className={
+                    u.account_status === "deleted" ? "secondary" : "danger-text"
+                  }
+                  disabled={busy}
+                  onClick={() => void setAccountStatus(u)}
+                >
+                  {u.account_status === "deleted"
+                    ? "Восстановить аккаунт"
+                    : "Удалить аккаунт"}
+                </button>
               </div>
             </article>
           ))}
@@ -1052,6 +1114,109 @@ export function AdminPanel() {
               </p>
             )}
           </section>
+        </section>
+      )}
+      {tab === "settings" && (
+        <section className="staff-section">
+          {settingsDraft ? (
+            <form
+              className="panel padded staff-settings"
+              onSubmit={saveSettings}
+            >
+              <div>
+                <h2>Общие параметры форума</h2>
+                <p className="muted">
+                  Изменения применяются к регистрации и новым загрузкам сразу.
+                </p>
+              </div>
+              <label className="setting-checkbox">
+                <input
+                  type="checkbox"
+                  checked={settingsDraft.registration_enabled}
+                  onChange={(e) =>
+                    setSettingsDraft({
+                      ...settingsDraft,
+                      registration_enabled: e.target.checked,
+                    })
+                  }
+                />
+                Разрешить регистрацию новых пользователей
+              </label>
+              <div className="staff-grid">
+                <label>
+                  Максимальный размер одного файла (МБ)
+                  <input
+                    type="number"
+                    min={1}
+                    max={50}
+                    required
+                    value={settingsDraft.max_file_size_mb}
+                    onChange={(e) =>
+                      setSettingsDraft({
+                        ...settingsDraft,
+                        max_file_size_mb: Number(e.target.value),
+                      })
+                    }
+                  />
+                </label>
+                <label>
+                  Максимум вложений на сообщение
+                  <input
+                    type="number"
+                    min={1}
+                    max={5}
+                    required
+                    value={settingsDraft.max_attachments_per_message}
+                    onChange={(e) =>
+                      setSettingsDraft({
+                        ...settingsDraft,
+                        max_attachments_per_message: Number(e.target.value),
+                      })
+                    }
+                  />
+                </label>
+              </div>
+              <fieldset className="file-type-options">
+                <legend>Разрешённые типы вложений</legend>
+                {Object.entries(fileTypeLabels).map(([type, label]) => {
+                  const checked =
+                    settingsDraft.allowed_file_types.includes(type);
+                  return (
+                    <label key={type} className="setting-checkbox">
+                      <input
+                        type="checkbox"
+                        checked={checked}
+                        disabled={
+                          checked &&
+                          settingsDraft.allowed_file_types.length === 1
+                        }
+                        onChange={(e) =>
+                          setSettingsDraft({
+                            ...settingsDraft,
+                            allowed_file_types: e.target.checked
+                              ? [...settingsDraft.allowed_file_types, type]
+                              : settingsDraft.allowed_file_types.filter(
+                                  (value) => value !== type,
+                                ),
+                          })
+                        }
+                      />
+                      {label}
+                    </label>
+                  );
+                })}
+              </fieldset>
+              <div>
+                <button className="primary" disabled={busy}>
+                  Сохранить настройки
+                </button>
+              </div>
+            </form>
+          ) : (
+            <div className="panel padded muted">
+              Загружаем настройки форума…
+            </div>
+          )}
         </section>
       )}
     </>

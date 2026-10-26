@@ -77,6 +77,7 @@ model Category {
   category_id Int @id @default(autoincrement())
   name String @unique @db.VarChar(100)
   description String? 
+  sort_order Int @default(0)
   topic_category_id_links Topic[] @relation("topic_category_id")
   @@map("category")
   @@schema("forum_schema")
@@ -305,5 +306,16 @@ model UploadContent {
   byte_size Int
   upload Upload @relation(fields: [upload_id], references: [upload_id], onDelete: Cascade)
   @@map("upload_content")
+  @@schema("forum_schema")
+}
+
+model ForumSettings {
+  setting_id Int @id @default(1)
+  registration_enabled Boolean @default(true)
+  allowed_file_types String[] @default(["image/png", "image/jpeg", "image/gif", "image/webp", "application/pdf", "application/zip", "text/plain"])
+  max_file_size_mb Int @default(10)
+  max_attachments_per_message Int @default(5)
+  updated_at DateTime @updatedAt @db.Timestamptz(6)
+  @@map("forum_settings")
   @@schema("forum_schema")
 }

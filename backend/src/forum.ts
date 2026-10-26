@@ -13,6 +13,7 @@ import {
   visibleTopic,
   postInput,
   attach,
+  currentForumSettings,
   topicInclude,
   messageInclude,
   authorSelect,
@@ -44,7 +45,7 @@ function filters(q: Record<string, unknown>): Prisma.TopicWhereInput {
 router.get("/catalog", async (_req, res) => {
   const [categories, tags] = await Promise.all([
     db.category.findMany({
-      orderBy: { category_id: "asc" },
+      orderBy: [{ sort_order: "asc" }, { category_id: "asc" }],
       include: {
         _count: { select: { topic_category_id_links: { where: live } } },
       },
@@ -52,6 +53,15 @@ router.get("/catalog", async (_req, res) => {
     db.tag.findMany({ orderBy: { name: "asc" } }),
   ]);
   res.json({ categories, tags });
+});
+router.get("/public-settings", async (_req, res) => {
+  const settings = await currentForumSettings();
+  res.json({
+    registration_enabled: settings.registration_enabled,
+    allowed_file_types: settings.allowed_file_types,
+    max_file_size_mb: settings.max_file_size_mb,
+    max_attachments_per_message: settings.max_attachments_per_message,
+  });
 });
 router.get(
   "/topics",
@@ -178,6 +188,12 @@ router.post("/topics", auth, async (req, res) => {
   // Auto-moderation
   const bw = await checkBannedWords(input.body + " " + input.title);
   if (bw) fail(400, "Текст содержит недопустимое слово");
+  const settings = await currentForumSettings();
+  if (input.upload_ids.length > settings.max_attachments_per_message)
+    fail(
+      400,
+      `Не более ${settings.max_attachments_per_message} вложений к сообщению`,
+    );
   const result = await serial(async (tx) => {
     if (
       !(await tx.category.findUnique({
@@ -333,6 +349,12 @@ router.post("/topics/:id/messages", auth, async (req, res) => {
   // Auto-moderation
   const bw = await checkBannedWords(input.body);
   if (bw) fail(400, "Сообщение содержит недопустимое слово");
+  const settings = await currentForumSettings();
+  if (input.upload_ids.length > settings.max_attachments_per_message)
+    fail(
+      400,
+      `Не более ${settings.max_attachments_per_message} вложений к сообщению`,
+    );
   const message = await serial(async (tx) => {
     const topic = await visibleTopic(tx, topic_id, true);
     if (topic.status === "closed") fail(409, "Тема закрыта");
@@ -409,10 +431,18 @@ router.patch("/messages/:id", auth, async (req, res) => {
   // Auto-moderation
   const bw = await checkBannedWords(input.body);
   if (bw) fail(400, "Сообщение содержит недопустимое слово");
+  const settings = await currentForumSettings();
   const updated = await serial(async (tx) => {
     await ownMessage(tx, message_id, uid(req));
     const current = await tx.attachment.count({ where: { message_id } });
-    if (current + input.upload_ids.length > 5) fail(400, "Не более 5 вложений");
+    if (
+      input.upload_ids.length > 0 &&
+      current + input.upload_ids.length > settings.max_attachments_per_message
+    )
+      fail(
+        400,
+        `Не более ${settings.max_attachments_per_message} вложений к сообщению`,
+      );
     await attach(tx, uid(req), message_id, input.upload_ids);
     return tx.message.update({
       where: { message_id },

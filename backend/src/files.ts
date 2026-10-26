@@ -5,14 +5,21 @@ import { z } from "zod";
 import { mkdir, readFile } from "node:fs/promises";
 import path from "node:path";
 import { randomUUID } from "node:crypto";
-import { db, auth, optionalAuth, fail, type AuthRequest } from "./core.js";
+import {
+  db,
+  auth,
+  optionalAuth,
+  fail,
+  currentForumSettings,
+  type AuthRequest,
+} from "./core.js";
 import { safeFilename } from "./filename.js";
 export const router = Router();
 export const uploadDir = path.resolve(process.env.UPLOAD_DIR ?? "./uploads");
 await mkdir(uploadDir, { recursive: true });
 const upload = multer({
   storage: multer.memoryStorage(),
-  limits: { files: 1, fileSize: 10 * 1024 * 1024, fields: 0 },
+  limits: { files: 1, fileSize: 50 * 1024 * 1024, fields: 0 },
 });
 function fileType(buf: Buffer, name: string) {
   const ext = path.extname(name).toLowerCase();
@@ -63,10 +70,15 @@ router.post(
     const owner_id = (req as unknown as AuthRequest).uid;
     if ((await db.upload.count({ where: { owner_id } })) >= 1000)
       fail(413, "Исчерпан лимит файлов аккаунта");
-    const file_name = safeFilename(req.file.originalname),
-      file_type = fileType(req.file.buffer, file_name),
-      upload_id = randomUUID();
+    const settings = await currentForumSettings();
+    const file_name = safeFilename(req.file.originalname);
     const bytes = req.file.buffer;
+    if (bytes.length > settings.max_file_size_mb * 1024 * 1024)
+      fail(413, `Максимальный размер файла — ${settings.max_file_size_mb} МБ`);
+    const file_type = fileType(bytes, file_name);
+    if (!settings.allowed_file_types.includes(file_type))
+      fail(400, "Этот тип файла временно не разрешён администратором");
+    const upload_id = randomUUID();
     // Free hosting disks are ephemeral. Keep authoritative bytes in PostgreSQL,
     // separately from metadata so listing messages never loads file contents.
     await db.$transaction(async (tx) => {
