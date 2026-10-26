@@ -4,6 +4,8 @@ export interface User {
   avatar_url: string | null;
   bio?: string | null;
   registered_at?: string;
+  role_ref?: { name: "user" | "moderator" | "admin" | string } | null;
+  account_status?: "active" | "banned" | "deleted";
 }
 export interface Tag {
   tag_id: number;
@@ -23,6 +25,7 @@ export interface Topic {
   created_at: string;
   last_activity_at: string;
   status: string;
+  is_pinned?: boolean;
   edition: string | null;
   game_version: string | null;
   category_ref: Category;

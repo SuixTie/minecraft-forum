@@ -1,1 +1,228 @@
-aW1wb3J0ICdkb3RlbnYvY29uZmlnJzsKaW1wb3J0IHsgUHJpc21hQ2xpZW50LCBQcmlzbWEgfSBmcm9tICdAcHJpc21hL2NsaWVudCc7CmltcG9ydCB0eXBlIHsgUmVxdWVzdCwgUmVzcG9uc2UsIE5leHRGdW5jdGlvbiB9IGZyb20gJ2V4cHJlc3MnOwppbXBvcnQgand0IGZyb20gJ2pzb253ZWJ0b2tlbic7CmltcG9ydCB7IHogfSBmcm9tICd6b2QnOwpleHBvcnQgY29uc3QgZGIgPSBuZXcgUHJpc21hQ2xpZW50KCk7CmV4cG9ydCBjb25zdCBzZWNyZXQgPSBwcm9jZXNzLmVudi5KV1RfU0VDUkVUID8/ICcnOwppZiAoc2VjcmV0Lmxlbmd0aCA8IDMyIHx8IHNlY3JldC5zdGFydHNXaXRoKCdyZXBsYWNlLScpKQogIHRocm93IG5ldyBFcnJvcignU2V0IEpXVF9TRUNSRVQgdG8gYXQgbGVhc3QgMzIgcmFuZG9tIGNoYXJhY3RlcnMnKTsKZXhwb3J0IGNvbnN0IG9yaWdpbiA9IG5ldyBVUkwoCiAgcHJvY2Vzcy5lbnYuRlJPTlRFTkRfT1JJR0lOIHx8IHByb2Nlc3MuZW52LlJFTkRFUl9FWFRFUk5BTF9VUkwgfHwgJ2h0dHA6Ly9sb2NhbGhvc3Q6NTE3MycsCikub3JpZ2luOwpleHBvcnQgY29uc3QgcHVibGljVXNlciA9IHsKICB1c2VyX2lkOiB0cnVlLAogIHVzZXJuYW1lOiB0cnVlLAogIGF2YXRhcl91cmw6IHRydWUsCiAgYmlvOiB0cnVlLAogIHJlZ2lzdGVyZWRfYXQ6IHRydWUsCiAgcm9sZV9yZWY6IHsgc2VsZWN0OiB7IG5hbWU6IHRydWUgfSB9LAp9IGFzIGNvbnN0OwpleHBvcnQgY29uc3QgYXV0aG9yU2VsZWN0ID0geyB1c2VyX2lkOiB0cnVlLCB1c2VybmFtZTogdHJ1ZSwgYXZhdGFyX3VybDogdHJ1ZSB9IGFzIGNvbnN0OwpleHBvcnQgdHlwZSBBdXRoUmVxdWVzdCA9IFJlcXVlc3QgJiB7IHVpZDogbnVtYmVyOyBzaWQ6IHN0cmluZyB9OwpleHBvcnQgY2xhc3MgSHR0cEVycm9yIGV4dGVuZHMgRXJyb3IgewogIGNvbnN0cnVjdG9yKAogICAgcHVibGljIHN0YXR1czogbnVtYmVyLAogICAgbWVzc2FnZTogc3RyaW5nLAogICkgewogICAgc3VwZXIobWVzc2FnZSk7CiAgfQp9CmV4cG9ydCBmdW5jdGlvbiBmYWlsKHN0YXR1czogbnVtYmVyLCBtZXNzYWdlOiBzdHJpbmcpOiBuZXZlciB7CiAgdGhyb3cgbmV3IEh0dHBFcnJvcihzdGF0dXMsIG1lc3NhZ2UpOwp9CmV4cG9ydCBmdW5jdGlvbiBpZCh2YWx1ZTogdW5rbm93bikgewogIHJldHVybiB6LmNvZXJjZS5udW1iZXIoKS5pbnQoKS5wb3NpdGl2ZSgpLm1heCgyMTQ3NDgzNjQ3KS5wYXJzZSh2YWx1ZSk7Cn0KZXhwb3J0IGZ1bmN0aW9uIHBhZ2UodmFsdWU6IHVua25vd24pIHsKICByZXR1cm4gei5jb2VyY2UubnVtYmVyKCkuaW50KCkubWluKDEpLm1heCgxMDAwMDApLmRlZmF1bHQoMSkucGFyc2UodmFsdWUpOwp9CmV4cG9ydCBmdW5jdGlvbiBvd25lcihhY3R1YWw6IG51bWJlciwgdWlkOiBudW1iZXIpIHsKICBpZiAoYWN0dWFsICE9PSB1aWQpIGZhaWwoNDAzLCAn0JzQvtC20L3QviDQuNC30LzQtdC90Y/RgtGMINGC0L7Qu9GM0LrQviDRgdC+0LHRgdGC0LLQtdC90L3Ri9C1INC80LDRgtC10YDQuNCw0LvRiycpOwp9CmV4cG9ydCBhc3luYyBmdW5jdGlvbiBhdXRoKHJlcTogUmVxdWVzdCwgcmVzOiBSZXNwb25zZSwgbmV4dDogTmV4dEZ1bmN0aW9uKSB7CiAgdHJ5IHsKICAgIGNvbnN0IGNsYWltcyA9IGp3dC52ZXJpZnkocmVxLmNvb2tpZXMuc2Vzc2lvbiA/PyAnJywgc2VjcmV0LCB7CiAgICAgIGFsZ29yaXRobXM6IFsnSFMyNTYnXSwKICAgICAgaXNzdWVyOiAnbWluZWNyYWZ0LWZvcnVtJywKICAgICAgYXVkaWVuY2U6ICdmb3J1bS13ZWInLAogICAgfSkgYXMgand0Lkp3dFBheWxvYWQ7CiAgICBjb25zdCB1aWQgPSBpZChjbGFpbXMuc3ViKSwKICAgICAgc2lkID0gei51dWlkKCkucGFyc2UoY2xhaW1zLmp0aSk7CiAgICBjb25zdCBzZXNzaW9uID0gYXdhaXQgZGIudXNlclNlc3Npb24uZmluZFVuaXF1ZSh7CiAgICAgIHdoZXJlOiB7IHRva2VuOiBzaWQgfSwKICAgICAgaW5jbHVkZTogeyB1c2VyX3JlZjogeyBzZWxlY3Q6IHsgYWNjb3VudF9zdGF0dXM6IHRydWUgfSB9IH0sCiAgICB9KTsKICAgIGlmICgKICAgICAgIXNlc3Npb24gfHwKICAgICAgc2Vzc2lvbi51c2VyX2lkICE9PSB1aWQgfHwKICAgICAgc2Vzc2lvbi5lbmRlZF9hdCB8fAogICAgICBzZXNzaW9uLnVzZXJfcmVmLmFjY291bnRfc3RhdHVzICE9PSAnYWN0aXZlJwogICAgKQogICAgICBmYWlsKDQwMSwgJ9CS0L7QudC00LjRgtC1INCyINCw0LrQutCw0YPQvdGCJyk7CiAgICAocmVxIGFzIEF1dGhSZXF1ZXN0KS51aWQgPSB1aWQ7CiAgICAocmVxIGFzIEF1dGhSZXF1ZXN0KS5zaWQgPSBzaWQ7CiAgICBuZXh0KCk7CiAgfSBjYXRjaCAoZSkgewogICAgaWYgKAogICAgICBlIGluc3RhbmNlb2YgUHJpc21hLlByaXNtYUNsaWVudEtub3duUmVxdWVzdEVycm9yIHx8CiAgICAgIGUgaW5zdGFuY2VvZiBQcmlzbWEuUHJpc21hQ2xpZW50SW5pdGlhbGl6YXRpb25FcnJvcgogICAgKQogICAgICByZXR1cm4gbmV4dChlKTsKICAgIHJlcy5zdGF0dXMoNDAxKS5qc29uKHsgZXJyb3I6ICfQodC10YHRgdC40Y8g0LjRgdGC0LXQutC70LAuINCS0L7QudC00LjRgtC1INCyINCw0LrQutCw0YPQvdGCJyB9KTsKICB9Cn0KZXhwb3J0IGNvbnN0IGNvb2tpZU9wdGlvbnMgPSB7CiAgaHR0cE9ubHk6IHRydWUsCiAgc2VjdXJlOiBwcm9jZXNzLmVudi5OT0RFX0VOViA9PT0gJ3Byb2R1Y3Rpb24nLAogIHNhbWVTaXRlOiAnc3RyaWN0JyBhcyBjb25zdCwKICBwYXRoOiAnL2FwaScsCn07CmV4cG9ydCBmdW5jdGlvbiBzZXRTZXNzaW9uKHJlczogUmVzcG9uc2UsIHVpZDogbnVtYmVyLCBzaWQ6IHN0cmluZykgewogIGNvbnN0IHRva2VuID0gand0LnNpZ24oe30sIHNlY3JldCwgewogICAgc3ViamVjdDogU3RyaW5nKHVpZCksCiAgICBqd3RpZDogc2lkLAogICAgZXhwaXJlc0luOiAnMjRoJywKICAgIGFsZ29yaXRobTogJ0hTMjU2JywKICAgIGlzc3VlcjogJ21pbmVjcmFmdC1mb3J1bScsCiAgICBhdWRpZW5jZTogJ2ZvcnVtLXdlYicsCiAgfSk7CiAgcmVzLmNvb2tpZSgnc2Vzc2lvbicsIHRva2VuLCB7IC4uLmNvb2tpZU9wdGlvbnMsIG1heEFnZTogODY0MDAwMDAgfSk7Cn0KZXhwb3J0IGFzeW5jIGZ1bmN0aW9uIHNlcmlhbDxUPihmbjogKHR4OiBQcmlzbWEuVHJhbnNhY3Rpb25DbGllbnQpID0+IFByb21pc2U8VD4pOiBQcm9taXNlPFQ+IHsKICBmb3IgKGxldCBhdHRlbXB0ID0gMDsgOyBhdHRlbXB0KyspIHsKICAgIHRyeSB7CiAgICAgIHJldHVybiBhd2FpdCBkYi4kdHJhbnNhY3Rpb24oZm4sIHsKICAgICAgICBpc29sYXRpb25MZXZlbDogUHJpc21hLlRyYW5zYWN0aW9uSXNvbGF0aW9uTGV2ZWwuU2VyaWFsaXphYmxlLAogICAgICB9KTsKICAgIH0gY2F0Y2ggKGUpIHsKICAgICAgaWYgKGUgaW5zdGFuY2VvZiBQcmlzbWEuUHJpc21hQ2xpZW50S25vd25SZXF1ZXN0RXJyb3IgJiYgZS5jb2RlID09PSAnUDIwMzQnICYmIGF0dGVtcHQgPCAzKQogICAgICAgIGNvbnRpbnVlOwogICAgICB0aHJvdyBlOwogICAgfQogIH0KfQpleHBvcnQgYXN5bmMgZnVuY3Rpb24gdmlzaWJsZVRvcGljKHR4OiBQcmlzbWEuVHJhbnNhY3Rpb25DbGllbnQsIHRvcGljX2lkOiBudW1iZXIsIGxvY2sgPSBmYWxzZSkgewogIGlmIChsb2NrKQogICAgYXdhaXQgdHguJHF1ZXJ5UmF3YFNFTEVDVCB0b3BpY19pZCBGUk9NIGZvcnVtX3NjaGVtYS50b3BpYyBXSEVSRSB0b3BpY19pZD0ke3RvcGljX2lkfSBGT1IgVVBEQVRFYDsKICBjb25zdCB0b3BpYyA9IGF3YWl0IHR4LnRvcGljLmZpbmRVbmlxdWUoeyB3aGVyZTogeyB0b3BpY19pZCB9IH0pOwogIGlmICghdG9waWMgfHwgWydoaWRkZW4nLCAnZGVsZXRlZCddLmluY2x1ZGVzKHRvcGljLnN0YXR1cykpIGZhaWwoNDA0LCAn0KLQtdC80LAg0L3QtSDQvdCw0LnQtNC10L3QsCcpOwogIHJldHVybiB0b3BpYzsKfQpleHBvcnQgY29uc3QgbWVzc2FnZUluY2x1ZGUgPSB7CiAgYXV0aG9yX3JlZjogeyBzZWxlY3Q6IGF1dGhvclNlbGVjdCB9LAogIGF0dGFjaG1lbnRfbWVzc2FnZV9pZF9saW5rczogewogICAgc2VsZWN0OiB7IGF0dGFjaG1lbnRfaWQ6IHRydWUsIGZpbGVfbmFtZTogdHJ1ZSwgZmlsZV91cmw6IHRydWUsIGZpbGVfdHlwZTogdHJ1ZSB9LAogIH0sCiAgcmVhY3Rpb25fbWVzc2FnZV9pZF9saW5rczogeyBzZWxlY3Q6IHsgdXNlcl9pZDogdHJ1ZSwgZW1vamk6IHRydWUgfSB9LAp9IGFzIGNvbnN0OwpleHBvcnQgY29uc3QgdG9waWNJbmNsdWRlID0gewogIGF1dGhvcl9yZWY6IHsgc2VsZWN0OiBhdXRob3JTZWxlY3QgfSwKICBjYXRlZ29yeV9yZWY6IHRydWUsCiAgdG9waWNfdGFnX3RvcGljX2lkX2xpbmtzOiB7IGluY2x1ZGU6IHsgdGFnX3JlZjogdHJ1ZSB9IH0sCiAgX2NvdW50OiB7IHNlbGVjdDogeyBtZXNzYWdlX3RvcGljX2lkX2xpbmtzOiB7IHdoZXJlOiB7IHN0YXR1czogJ3Zpc2libGUnIH0gfSB9IH0sCn0gYXMgY29uc3Q7CmV4cG9ydCBjb25zdCB0ZXh0ID0gegogIC5zdHJpbmcoKQogIC50cmltKCkKICAubWluKDEsICfQktCy0LXQtNC40YLQtSDRgtC10LrRgdGCJykKICAubWF4KDIwMDAwLCAn0JzQsNC60YHQuNC80YPQvCAyMCAwMDAg0YHQuNC80LLQvtC70L7QsicpOwpleHBvcnQgY29uc3QgcG9zdElucHV0ID0gei5vYmplY3QoeyBib2R5OiB0ZXh0LCB1cGxvYWRfaWRzOiB6LmFycmF5KHoudXVpZCgpKS5tYXgoNSkuZGVmYXVsdChbXSkgfSk7CmV4cG9ydCBhc3luYyBmdW5jdGlvbiBhdHRhY2goCiAgdHg6IFByaXNtYS5UcmFuc2FjdGlvbkNsaWVudCwKICB1aWQ6IG51bWJlciwKICBtZXNzYWdlX2lkOiBudW1iZXIsCiAgaWRzOiBzdHJpbmdbXSwKKSB7CiAgY29uc3QgdW5pcXVlID0gWy4uLm5ldyBTZXQoaWRzKV07CiAgZm9yIChjb25zdCB1cGxvYWRfaWQgb2YgdW5pcXVlKSB7CiAgICBjb25zdCB1cCA9IGF3YWl0IHR4LnVwbG9hZC5maW5kVW5pcXVlKHsgd2hlcmU6IHsgdXBsb2FkX2lkIH0gfSk7CiAgICBpZiAoIXVwIHx8IHVwLm93bmVyX2lkICE9PSB1aWQgfHwgdXAuY2xhaW1lZF9hdCkKICAgICAgZmFpbCg0MDAsICfQktC70L7QttC10L3QuNC1INC90LXQtNC+0YHRgtGD0L/QvdC+INC40LvQuCDRg9C20LUg0LjRgdC/0L7Qu9GM0LfQvtCy0LDQvdC+Jyk7CiAgICBhd2FpdCB0eC51cGxvYWQudXBkYXRlKHsgd2hlcmU6IHsgdXBsb2FkX2lkIH0sIGRhdGE6IHsgY2xhaW1lZF9hdDogbmV3IERhdGUoKSB9IH0pOwogICAgYXdhaXQgdHguYXR0YWNobWVudC5jcmVhdGUoewogICAgICBkYXRhOiB7CiAgICAgICAgbWVzc2FnZV9pZCwKICAgICAgICB1cGxvYWRfaWQsCiAgICAgICAgZmlsZV9uYW1lOiB1cC5maWxlX25hbWUsCiAgICAgICAgZmlsZV91cmw6IGAvYXBpL2ZpbGVzLyR7dXBsb2FkX2lkfWAsCiAgICAgICAgZmlsZV90eXBlOiB1cC5maWxlX3R5cGUsCiAgICAgIH0sCiAgICB9KTsKICB9Cn0K
+import "dotenv/config";
+import { PrismaClient, Prisma } from "@prisma/client";
+import type { Request, Response, NextFunction } from "express";
+import jwt from "jsonwebtoken";
+import { z } from "zod";
+export const db = new PrismaClient();
+export const secret = process.env.JWT_SECRET ?? "";
+if (secret.length < 32 || secret.startsWith("replace-"))
+  throw new Error("Set JWT_SECRET to at least 32 random characters");
+export const origin = new URL(
+  process.env.FRONTEND_ORIGIN ||
+    process.env.RENDER_EXTERNAL_URL ||
+    "http://localhost:5173",
+).origin;
+export const publicUser = {
+  user_id: true,
+  username: true,
+  avatar_url: true,
+  bio: true,
+  registered_at: true,
+  role_ref: { select: { name: true } },
+} as const;
+export const authorSelect = {
+  user_id: true,
+  username: true,
+  avatar_url: true,
+} as const;
+export type AuthRequest = Request & { uid: number; sid: string };
+export class HttpError extends Error {
+  constructor(
+    public status: number,
+    message: string,
+  ) {
+    super(message);
+  }
+}
+export function fail(status: number, message: string): never {
+  throw new HttpError(status, message);
+}
+export function id(value: unknown) {
+  return z.coerce.number().int().positive().max(2147483647).parse(value);
+}
+export function page(value: unknown) {
+  return z.coerce.number().int().min(1).max(100000).default(1).parse(value);
+}
+export function owner(actual: number, uid: number) {
+  if (actual !== uid) fail(403, "Можно изменять только собственные материалы");
+}
+export async function refreshExpiredBan(user_id: number): Promise<boolean> {
+  const now = new Date();
+  const expired = await db.ban.updateMany({
+    where: { banned_user_id: user_id, unban_date: null, ends_at: { lte: now } },
+    data: { unban_date: now },
+  });
+  if (expired.count) {
+    const active = await db.ban.findFirst({
+      where: {
+        banned_user_id: user_id,
+        unban_date: null,
+        OR: [{ ends_at: null }, { ends_at: { gt: now } }],
+      },
+      select: { ban_id: true },
+    });
+    if (!active)
+      await db.user.updateMany({
+        where: { user_id, account_status: "banned" },
+        data: { account_status: "active" },
+      });
+  }
+  const user = await db.user.findUnique({
+    where: { user_id },
+    select: { account_status: true },
+  });
+  return user?.account_status === "banned";
+}
+export async function optionalAuth(
+  req: Request,
+  res: Response,
+  next: NextFunction,
+) {
+  if (!req.cookies?.session) return next();
+  return auth(req, res, next);
+}
+export async function auth(req: Request, res: Response, next: NextFunction) {
+  try {
+    const claims = jwt.verify(req.cookies.session ?? "", secret, {
+      algorithms: ["HS256"],
+      issuer: "minecraft-forum",
+      audience: "forum-web",
+    }) as jwt.JwtPayload;
+    const uid = id(claims.sub),
+      sid = z.uuid().parse(claims.jti);
+    const session = await db.userSession.findUnique({
+      where: { token: sid },
+      include: { user_ref: { select: { account_status: true } } },
+    });
+    if (!session || session.user_id !== uid || session.ended_at)
+      fail(401, "Войдите в аккаунт");
+    if (session.user_ref.account_status === "banned") {
+      const stillBanned = await refreshExpiredBan(uid);
+      if (stillBanned) fail(403, "Доступ ограничен блокировкой аккаунта");
+    }
+    const currentUser = await db.user.findUnique({
+      where: { user_id: uid },
+      select: { account_status: true },
+    });
+    if (currentUser?.account_status !== "active")
+      fail(401, "Войдите в аккаунт");
+    void db.userSession
+      .update({ where: { token: sid }, data: { last_activity: new Date() } })
+      .catch(() => {});
+    (req as AuthRequest).uid = uid;
+    (req as AuthRequest).sid = sid;
+    next();
+  } catch (e) {
+    if (e instanceof HttpError)
+      return res.status(e.status).json({ error: e.message });
+    if (
+      e instanceof Prisma.PrismaClientKnownRequestError ||
+      e instanceof Prisma.PrismaClientInitializationError
+    )
+      return next(e);
+    res.status(401).json({ error: "Сессия истекла. Войдите в аккаунт" });
+  }
+}
+export const cookieOptions = {
+  httpOnly: true,
+  secure: process.env.NODE_ENV === "production",
+  sameSite: "strict" as const,
+  path: "/api",
+};
+export function setSession(res: Response, uid: number, sid: string) {
+  const token = jwt.sign({}, secret, {
+    subject: String(uid),
+    jwtid: sid,
+    expiresIn: "24h",
+    algorithm: "HS256",
+    issuer: "minecraft-forum",
+    audience: "forum-web",
+  });
+  res.cookie("session", token, { ...cookieOptions, maxAge: 86400000 });
+}
+export async function serial<T>(
+  fn: (tx: Prisma.TransactionClient) => Promise<T>,
+): Promise<T> {
+  for (let attempt = 0; ; attempt++) {
+    try {
+      return await db.$transaction(fn, {
+        isolationLevel: Prisma.TransactionIsolationLevel.Serializable,
+      });
+    } catch (e) {
+      if (
+        e instanceof Prisma.PrismaClientKnownRequestError &&
+        e.code === "P2034" &&
+        attempt < 3
+      )
+        continue;
+      throw e;
+    }
+  }
+}
+export async function visibleTopic(
+  tx: Prisma.TransactionClient,
+  topic_id: number,
+  lock = false,
+) {
+  if (lock)
+    await tx.$queryRaw`SELECT topic_id FROM forum_schema.topic WHERE topic_id=${topic_id} FOR UPDATE`;
+  const topic = await tx.topic.findUnique({ where: { topic_id } });
+  if (!topic || ["hidden", "deleted"].includes(topic.status))
+    fail(404, "Тема не найдена");
+  return topic;
+}
+export const messageInclude = {
+  author_ref: { select: authorSelect },
+  attachment_message_id_links: {
+    select: {
+      attachment_id: true,
+      file_name: true,
+      file_url: true,
+      file_type: true,
+    },
+  },
+  reaction_message_id_links: { select: { user_id: true, emoji: true } },
+} as const;
+export const topicInclude = {
+  author_ref: { select: authorSelect },
+  category_ref: true,
+  topic_tag_topic_id_links: { include: { tag_ref: true } },
+  _count: {
+    select: { message_topic_id_links: { where: { status: "visible" } } },
+  },
+} as const;
+export const text = z
+  .string()
+  .trim()
+  .min(1, "Введите текст")
+  .max(20000, "Максимум 20 000 символов");
+export const postInput = z.object({
+  body: text,
+  upload_ids: z.array(z.uuid()).max(5).default([]),
+});
+export async function attach(
+  tx: Prisma.TransactionClient,
+  uid: number,
+  message_id: number,
+  ids: string[],
+) {
+  const unique = [...new Set(ids)];
+  for (const upload_id of unique) {
+    const up = await tx.upload.findUnique({ where: { upload_id } });
+    if (!up || up.owner_id !== uid || up.claimed_at)
+      fail(400, "Вложение недоступно или уже использовано");
+    await tx.upload.update({
+      where: { upload_id },
+      data: { claimed_at: new Date() },
+    });
+    await tx.attachment.create({
+      data: {
+        message_id,
+        upload_id,
+        file_name: up.file_name,
+        file_url: `/api/files/${upload_id}`,
+        file_type: up.file_type,
+      },
+    });
+  }
+}

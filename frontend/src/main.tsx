@@ -1,6 +1,13 @@
-import { figmaIcons } from './figma-icons';
-import React, { createContext, useCallback, useContext, useEffect, useRef, useState } from 'react';
-import { createRoot } from 'react-dom/client';
+import { figmaIcons } from "./figma-icons";
+import React, {
+  createContext,
+  useCallback,
+  useContext,
+  useEffect,
+  useRef,
+  useState,
+} from "react";
+import { createRoot } from "react-dom/client";
 import {
   BrowserRouter,
   Routes,
@@ -9,17 +16,32 @@ import {
   NavLink,
   useNavigate,
   useParams,
+  Navigate,
   useSearchParams,
   useLocation,
-} from 'react-router-dom';
-import Markdown from 'react-markdown';
-import remarkGfm from 'remark-gfm';
-import { api, json } from './api';
-import type { User, Category, Tag, Topic, Message, Upload, List, Thread, Notice } from './types';
-import './style.css';
-import { noun } from './russian';
-import { emptyDraft, readDraft, type TopicDraft } from './topic-draft';
-const Auth = createContext<{ user: User | null; setUser: (user: User | null) => void }>({
+} from "react-router-dom";
+import Markdown from "react-markdown";
+import remarkGfm from "remark-gfm";
+import { api, json } from "./api";
+import type {
+  User,
+  Category,
+  Tag,
+  Topic,
+  Message,
+  Upload,
+  List,
+  Thread,
+  Notice,
+} from "./types";
+import "./style.css";
+import { noun } from "./russian";
+import { emptyDraft, readDraft, type TopicDraft } from "./topic-draft";
+import { AdminPanel, ModerationPanel } from "./staff";
+const Auth = createContext<{
+  user: User | null;
+  setUser: (user: User | null) => void;
+}>({
   user: null,
   setUser: () => {},
 });
@@ -29,23 +51,23 @@ const Catalog = createContext<{ categories: Category[]; tags: Tag[] }>({
   tags: [],
 });
 const date = (s: string) =>
-  new Date(s).toLocaleString('ru-RU', {
-    day: 'numeric',
-    month: 'short',
-    year: 'numeric',
-    hour: '2-digit',
-    minute: '2-digit',
+  new Date(s).toLocaleString("ru-RU", {
+    day: "numeric",
+    month: "short",
+    year: "numeric",
+    hour: "2-digit",
+    minute: "2-digit",
   });
 function useLoad<T>(path: string, revision = 0) {
   const [data, setData] = useState<T | null>(null),
-    [error, setError] = useState(''),
+    [error, setError] = useState(""),
     [loading, setLoading] = useState(true),
     [loadedPath, setLoadedPath] = useState(path);
   useEffect(() => {
     let current = true;
     setLoadedPath(path);
     setLoading(true);
-    setError('');
+    setError("");
     api<T>(path)
       .then((d) => {
         if (current) setData(d);
@@ -60,7 +82,9 @@ function useLoad<T>(path: string, revision = 0) {
       current = false;
     };
   }, [path, revision]);
-  return loadedPath === path ? { data, error, loading } : { data: null, error: '', loading: true };
+  return loadedPath === path
+    ? { data, error, loading }
+    : { data: null, error: "", loading: true };
 }
 function ForumLogo() {
   return (
@@ -75,7 +99,7 @@ function ForumLogo() {
   );
 }
 function Icon({ name }: { name: string }) {
-  const source = figmaIcons[name === 'document' ? 'file' : name];
+  const source = figmaIcons[name === "document" ? "file" : name];
   if (source)
     return (
       <svg
@@ -90,8 +114,8 @@ function Icon({ name }: { name: string }) {
           <path
             key={i}
             d={p.d}
-            fill={p.solid ? 'currentColor' : 'none'}
-            stroke={p.solid ? 'none' : 'currentColor'}
+            fill={p.solid ? "currentColor" : "none"}
+            stroke={p.solid ? "none" : "currentColor"}
             strokeWidth="1.6"
             strokeLinecap="round"
             strokeLinejoin="round"
@@ -209,7 +233,7 @@ function Empty({ children }: { children: React.ReactNode }) {
     </div>
   );
 }
-function Avatar({ user, size = '' }: { user: User; size?: string }) {
+function Avatar({ user, size = "" }: { user: User; size?: string }) {
   const [failedUrl, setFailedUrl] = useState<string | null>(null);
   return user.avatar_url && failedUrl !== user.avatar_url ? (
     <img
@@ -237,7 +261,7 @@ function Pages({
   total,
   pageSize,
   onChange,
-  label = 'Страницы',
+  label = "Страницы",
 }: {
   page: number;
   total: number;
@@ -250,7 +274,9 @@ function Pages({
     new Set(
       max <= 7
         ? Array.from({ length: max }, (_, index) => index + 1)
-        : [1, page - 1, page, page + 1, max].filter((value) => value >= 1 && value <= max),
+        : [1, page - 1, page, page + 1, max].filter(
+            (value) => value >= 1 && value <= max,
+          ),
     ),
   ).sort((a, b) => a - b);
   return max > 1 ? (
@@ -271,9 +297,9 @@ function Pages({
             </span>
           )}
           <button
-            className={value === page ? 'primary' : 'secondary'}
+            className={value === page ? "primary" : "secondary"}
             aria-label={`Страница ${value}`}
-            aria-current={value === page ? 'page' : undefined}
+            aria-current={value === page ? "page" : undefined}
             onClick={() => onChange(value)}
           >
             {value}
@@ -294,29 +320,28 @@ function Pages({
 function App() {
   const [user, setUser] = useState<User | null>(null),
     [ready, setReady] = useState(false),
-    [toast, setToast] = useState(''),
+    [toast, setToast] = useState(""),
     [catalog, setCatalog] = useState<{ categories: Category[]; tags: Tag[] }>({
       categories: [],
       tags: [],
     });
   useEffect(() => {
-    api<User>('/me')
+    api<User>("/me")
       .then(setUser)
       .catch(() => {})
       .finally(() => setReady(true));
     const expired = () => setUser(null);
-    window.addEventListener('session-expired', expired);
-    return () => window.removeEventListener('session-expired', expired);
+    window.addEventListener("session-expired", expired);
+    return () => window.removeEventListener("session-expired", expired);
   }, []);
   useEffect(() => {
-    if (user)
-      api<typeof catalog>('/catalog')
-        .then(setCatalog)
-        .catch((e) => setToast(e.message));
+    api<typeof catalog>("/catalog")
+      .then(setCatalog)
+      .catch((e) => setToast(e.message));
   }, [user?.user_id]);
   useEffect(() => {
     if (!toast) return;
-    const t = setTimeout(() => setToast(''), 6000);
+    const t = setTimeout(() => setToast(""), 6000);
     return () => clearTimeout(t);
   }, [toast]);
   if (!ready) return <Loading />;
@@ -324,14 +349,16 @@ function App() {
     <Auth.Provider value={{ user, setUser }}>
       <Toast.Provider value={setToast}>
         <Catalog.Provider value={catalog}>
-          <BrowserRouter>{user ? <Layout /> : <AuthScreen />}</BrowserRouter>
+          <BrowserRouter>
+            <Layout />
+          </BrowserRouter>
           {toast && (
             <div className="toast" role="status">
               {toast}
               <button
                 className="icon"
                 aria-label="Закрыть уведомление"
-                onClick={() => setToast('')}
+                onClick={() => setToast("")}
               >
                 ×
               </button>
@@ -347,26 +374,29 @@ function Layout() {
     toast = useContext(Toast),
     nav = useNavigate(),
     location = useLocation();
-  const [search, setSearch] = useState(''),
+  const [search, setSearch] = useState(""),
     [rev, setRev] = useState(0);
-  const notices = useLoad<List<Notice> & { unread: number }>('/notifications', rev);
+  const notices = useLoad<List<Notice> & { unread: number }>(
+    user ? "/notifications" : "/catalog",
+    rev,
+  );
   useEffect(() => {
     setRev((v) => v + 1);
   }, [location.pathname]);
   useEffect(() => {
     const refresh = () => setRev((v) => v + 1);
     const t = setInterval(refresh, 45000);
-    window.addEventListener('notifications-updated', refresh);
+    window.addEventListener("notifications-updated", refresh);
     return () => {
       clearInterval(t);
-      window.removeEventListener('notifications-updated', refresh);
+      window.removeEventListener("notifications-updated", refresh);
     };
   }, []);
   async function logout() {
     try {
-      await api('/auth/logout', json('POST'));
+      await api("/auth/logout", json("POST"));
       setUser(null);
-      nav('/');
+      nav("/");
     } catch (e) {
       toast((e as Error).message);
     }
@@ -375,14 +405,20 @@ function Layout() {
     <>
       <header className="topbar">
         <div className="header-inner">
-          <Link className="brand" to="/" aria-label="Minecraft форум — главная" title="Главная">
+          <Link
+            className="brand"
+            to="/"
+            aria-label="Minecraft форум — главная"
+            title="Главная"
+          >
             <ForumLogo />
           </Link>
           <form
             className="global-search"
             onSubmit={(e) => {
               e.preventDefault();
-              if (search.trim()) nav('/search?q=' + encodeURIComponent(search.trim()));
+              if (search.trim())
+                nav("/search?q=" + encodeURIComponent(search.trim()));
             }}
           >
             <label className="sr-only" htmlFor="global-search">
@@ -403,21 +439,50 @@ function Layout() {
             </button>
           </form>
           <div className="header-actions">
-            <NavLink
-              className="notification-link"
-              to="/notifications"
-              aria-label={`Уведомления, непрочитанных: ${notices.data?.unread ?? 0}`}
-            >
-              <Icon name="bell" />
-              {(notices.data?.unread ?? 0) > 0 && <b>{notices.data!.unread}</b>}
-            </NavLink>
-            <Link to="/profile" className="profile-link">
-              <Avatar user={user!} />
-              <span>{user!.username}</span>
-            </Link>
-            <button className="icon logout" onClick={logout} aria-label="Выйти из аккаунта">
-              <Icon name="logout" />
-            </button>
+            {user ? (
+              <>
+                <NavLink
+                  className="notification-link"
+                  to="/notifications"
+                  aria-label={`Уведомления, непрочитанных: ${notices.data?.unread ?? 0}`}
+                >
+                  <Icon name="bell" />
+                  {(notices.data?.unread ?? 0) > 0 && (
+                    <b>{notices.data!.unread}</b>
+                  )}
+                </NavLink>
+                {user.role_ref?.name === "admin" && (
+                  <Link className="secondary" to="/admin">
+                    Админ-панель
+                  </Link>
+                )}
+                {["moderator", "admin"].includes(user.role_ref?.name || "") && (
+                  <Link className="secondary" to="/mod">
+                    Модерация
+                  </Link>
+                )}
+                <Link to="/profile" className="profile-link">
+                  <Avatar user={user} />
+                  <span>{user.username}</span>
+                </Link>
+                <button
+                  className="icon logout"
+                  onClick={logout}
+                  aria-label="Выйти из аккаунта"
+                >
+                  <Icon name="logout" />
+                </button>
+              </>
+            ) : (
+              <>
+                <Link className="secondary" to="/auth">
+                  Войти
+                </Link>
+                <Link className="primary" to="/auth?register=1">
+                  Зарегистрироваться
+                </Link>
+              </>
+            )}
           </div>
         </div>
       </header>
@@ -425,16 +490,32 @@ function Layout() {
         <aside className="sidebar">
           <nav aria-label="Основная навигация">
             {[
-              ['/', 'home', 'Главная'],
-              ['/forum', 'chat', 'Форум'],
-              ['/search', 'search', 'Поиск'],
-              ['/help', 'document', 'Правила и помощь'],
-              ['/profile', 'user', 'Мой профиль'],
-              ['/bookmarks', 'bookmark', 'Закладки'],
-              ['/notifications', 'bell', 'Уведомления'],
-              ['/settings', 'settings', 'Настройки'],
+              ["/", "home", "Главная"],
+              ["/forum", "chat", "Форум"],
+              ["/search", "search", "Поиск"],
+              ["/help", "document", "Правила и помощь"],
+              ...(user
+                ? [
+                    ["/profile", "user", "Мой профиль"],
+                    ["/bookmarks", "bookmark", "Закладки"],
+                    ["/notifications", "bell", "Уведомления"],
+                    ["/settings", "settings", "Настройки"],
+                  ]
+                : []),
+              ...(["moderator", "admin"].includes(user?.role_ref?.name || "")
+                ? [["/mod", "shield", "Модерация"]]
+                : []),
+              ...(user?.role_ref?.name === "admin"
+                ? [["/admin", "settings", "Администрирование"]]
+                : []),
             ].map(([to, icon, title]) => (
-              <NavLink key={to} end={to === '/'} to={to} aria-label={title} title={title}>
+              <NavLink
+                key={to}
+                end={to === "/"}
+                to={to}
+                aria-label={title}
+                title={title}
+              >
                 <Icon name={icon} />
                 <span>{title}</span>
               </NavLink>
@@ -446,15 +527,73 @@ function Layout() {
             <Route path="/" element={<HomePage />} />
             <Route path="/forum" element={<ForumPage />} />
             <Route path="/categories" element={<CategoriesPage />} />
-            <Route path="/settings" element={<SettingsPage />} />
+            <Route
+              path="/settings"
+              element={
+                <RequireAuth>
+                  <SettingsPage />
+                </RequireAuth>
+              }
+            />
             <Route path="/category/:category" element={<ForumPage />} />
-            <Route path="/bookmarks" element={<ForumPage bookmarks />} />
+            <Route
+              path="/bookmarks"
+              element={
+                <RequireAuth>
+                  <ForumPage bookmarks />
+                </RequireAuth>
+              }
+            />
             <Route path="/search" element={<SearchPage />} />
-            <Route path="/new" element={<NewTopic />} />
-            <Route path="/topics/:id" element={<TopicPage key={location.pathname} />} />
-            <Route path="/profile" element={<Profile self />} />
-            <Route path="/users/:id" element={<Profile key={location.pathname} />} />
-            <Route path="/notifications" element={<Notifications />} />
+            <Route
+              path="/new"
+              element={
+                <RequireAuth>
+                  <NewTopic />
+                </RequireAuth>
+              }
+            />
+            <Route
+              path="/topics/:id"
+              element={<TopicPage key={location.pathname} />}
+            />
+            <Route
+              path="/profile"
+              element={
+                <RequireAuth>
+                  <Profile self />
+                </RequireAuth>
+              }
+            />
+            <Route
+              path="/users/:id"
+              element={<Profile key={location.pathname} />}
+            />
+            <Route
+              path="/notifications"
+              element={
+                <RequireAuth>
+                  <Notifications />
+                </RequireAuth>
+              }
+            />
+            <Route path="/auth" element={<AuthScreen />} />
+            <Route
+              path="/mod"
+              element={
+                <RequireAuth role="moderator">
+                  <ModerationPanel />
+                </RequireAuth>
+              }
+            />
+            <Route
+              path="/admin"
+              element={
+                <RequireAuth role="admin">
+                  <AdminPanel />
+                </RequireAuth>
+              }
+            />
             <Route path="/help" element={<Help />} />
             <Route
               path="*"
@@ -466,48 +605,98 @@ function Layout() {
             />
           </Routes>
           <footer className="footer">
-            Minecraft · Неофициальный форум сообщества. Не связан с Mojang или Microsoft.
+            Minecraft · Неофициальный форум сообщества. Не связан с Mojang или
+            Microsoft.
           </footer>
         </main>
       </div>
     </>
   );
 }
+function RequireAuth({
+  children,
+  role,
+}: {
+  children: React.ReactNode;
+  role?: "moderator" | "admin";
+}) {
+  const { user } = useContext(Auth);
+  if (!user)
+    return (
+      <section className="panel padded">
+        <h1>Требуется вход</h1>
+        <p>Войдите, чтобы пользоваться этой страницей.</p>
+        <Link className="primary" to="/auth">
+          Войти в аккаунт
+        </Link>
+      </section>
+    );
+  const current = user.role_ref?.name || "user";
+  if (role === "admin" && current !== "admin")
+    return (
+      <section className="panel padded">
+        <h1>Недостаточно прав</h1>
+        <p>Раздел доступен администраторам.</p>
+        <Link to="/forum">Вернуться на форум</Link>
+      </section>
+    );
+  if (role === "moderator" && !["moderator", "admin"].includes(current))
+    return (
+      <section className="panel padded">
+        <h1>Недостаточно прав</h1>
+        <p>Раздел доступен модераторам и администраторам.</p>
+        <Link to="/forum">Вернуться на форум</Link>
+      </section>
+    );
+  return <>{children}</>;
+}
 function AuthScreen() {
-  const { setUser } = useContext(Auth),
-    [register, setRegister] = useState(false),
-    [error, setError] = useState(''),
+  const { setUser, user } = useContext(Auth),
+    nav = useNavigate(),
+    [authParams] = useSearchParams(),
+    [register, setRegister] = useState(authParams.get("register") === "1"),
+    [error, setError] = useState(""),
     [busy, setBusy] = useState(false),
-    [login, setLogin] = useState(''),
-    [username, setUsername] = useState(''),
-    [email, setEmail] = useState(''),
-    [password, setPassword] = useState(''),
-    [confirmPassword, setConfirmPassword] = useState('');
+    [login, setLogin] = useState(""),
+    [username, setUsername] = useState(""),
+    [email, setEmail] = useState(""),
+    [password, setPassword] = useState(""),
+    [confirmPassword, setConfirmPassword] = useState("");
   async function submit(e: React.FormEvent) {
     e.preventDefault();
-    setError('');
+    setError("");
     if (register && password !== confirmPassword) {
-      setError('Пароли не совпадают');
+      setError("Пароли не совпадают");
       return;
     }
     setBusy(true);
     try {
       setUser(
         await api<User>(
-          register ? '/auth/register' : '/auth/login',
-          json('POST', register ? { username, email, password } : { login, password }),
+          register ? "/auth/register" : "/auth/login",
+          json(
+            "POST",
+            register ? { username, email, password } : { login, password },
+          ),
         ),
       );
+      nav("/forum");
     } catch (e) {
       setError((e as Error).message);
     } finally {
       setBusy(false);
     }
   }
+  if (user) return <Navigate to="/forum" replace />;
   return (
     <div className="auth-page">
       <header className="auth-top">
-        <a className="auth-brand" href="/" aria-label="Minecraft форум — главная" title="Главная">
+        <a
+          className="auth-brand"
+          href="/"
+          aria-label="Minecraft форум — главная"
+          title="Главная"
+        >
           <ForumLogo />
           <span>Minecraft форум</span>
         </a>
@@ -516,11 +705,11 @@ function AuthScreen() {
         <div className="auth-symbol">
           <Icon name="user" />
         </div>
-        <h2>{register ? 'Регистрация' : 'Вход на форум'}</h2>
+        <h2>{register ? "Регистрация" : "Вход на форум"}</h2>
         <p className="muted">
           {register
-            ? 'Создайте аккаунт, чтобы стать частью форума.'
-            : 'Войдите, чтобы продолжить обсуждение.'}
+            ? "Создайте аккаунт, чтобы стать частью форума."
+            : "Войдите, чтобы продолжить обсуждение."}
         </p>
         <form onSubmit={submit}>
           <ErrorBox error={error} />
@@ -566,14 +755,16 @@ function AuthScreen() {
               required
               type="password"
               minLength={register ? 10 : 1}
-              autoComplete={register ? 'new-password' : 'current-password'}
+              autoComplete={register ? "new-password" : "current-password"}
               value={password}
               onChange={(e) => setPassword(e.target.value)}
             />
           </label>
           {register && (
             <>
-              <small className="muted">Не менее 10 символов и не более 72 байт.</small>
+              <small className="muted">
+                Не менее 10 символов и не более 72 байт.
+              </small>
               <label>
                 Повторите пароль
                 <input
@@ -587,23 +778,26 @@ function AuthScreen() {
             </>
           )}
           <button disabled={busy} className="primary wide">
-            {busy ? 'Подождите…' : register ? 'Создать аккаунт →' : 'Войти →'}
+            {busy ? "Подождите…" : register ? "Создать аккаунт →" : "Войти →"}
           </button>
         </form>
         <p className="auth-switch">
-          {register ? 'Уже есть аккаунт?' : 'Первый раз здесь?'}{' '}
+          {register ? "Уже есть аккаунт?" : "Первый раз здесь?"}{" "}
           <button
             className="text-button"
             onClick={() => {
               setRegister(!register);
-              setError('');
-              setPassword('');
+              setError("");
+              setPassword("");
             }}
           >
-            {register ? 'Войти' : 'Зарегистрироваться'}
+            {register ? "Войти" : "Зарегистрироваться"}
           </button>
         </p>
-        <small className="muted">Форум доступен зарегистрированным пользователям.</small>
+        <small className="muted">
+          Темы, категории и поиск доступны без входа. Войдите, чтобы публиковать
+          и взаимодействовать.
+        </small>
       </section>
     </div>
   );
@@ -616,16 +810,21 @@ function TopicRow({ topic }: { topic: Topic }) {
       </div>
       <div className="topic-copy">
         <div className="topic-meta">
-          <Link to={`/category/${topic.category_ref.category_id}`}>{topic.category_ref.name}</Link>
+          <Link to={`/category/${topic.category_ref.category_id}`}>
+            {topic.category_ref.name}
+          </Link>
           {topic.edition && <span>{topic.edition}</span>}
           {topic.game_version && <span>{topic.game_version}</span>}
-          {topic.status === 'closed' && <span>Закрыта</span>}
+          {topic.is_pinned && <span>Закреплена</span>}
+          {topic.status === "closed" && <span>Закрыта</span>}
         </div>
         <h3>
           <Link to={`/topics/${topic.topic_id}`}>{topic.title}</Link>
         </h3>
         <div className="topic-bottom">
-          <Link to={`/users/${topic.author_ref.user_id}`}>{topic.author_ref.username}</Link>
+          <Link to={`/users/${topic.author_ref.user_id}`}>
+            {topic.author_ref.username}
+          </Link>
           <span>· {date(topic.created_at)}</span>
           {topic.topic_tag_topic_id_links.map(({ tag_ref: t }) => (
             <span key={t.tag_id} className="tag">
@@ -637,7 +836,12 @@ function TopicRow({ topic }: { topic: Topic }) {
       <div className="reply-count">
         <b>{Math.max(0, topic._count.message_topic_id_links - 1)}</b>
         <span>
-          {noun(Math.max(0, topic._count.message_topic_id_links - 1), 'ответ', 'ответа', 'ответов')}
+          {noun(
+            Math.max(0, topic._count.message_topic_id_links - 1),
+            "ответ",
+            "ответа",
+            "ответов",
+          )}
         </span>
       </div>
     </article>
@@ -656,7 +860,7 @@ function Filters({
   function update(key: string, value: string) {
     const p = new URLSearchParams(params);
     value ? p.set(key, value) : p.delete(key);
-    p.delete('page');
+    p.delete("page");
     setParams(p);
   }
   return (
@@ -665,8 +869,8 @@ function Filters({
         <label>
           <span className="sr-only">Категория</span>
           <select
-            value={params.get('category') || ''}
-            onChange={(e) => update('category', e.target.value)}
+            value={params.get("category") || ""}
+            onChange={(e) => update("category", e.target.value)}
           >
             <option value="">Все категории</option>
             {categories.map((c) => (
@@ -679,7 +883,10 @@ function Filters({
       )}
       <label>
         <span className="sr-only">Тег</span>
-        <select value={params.get('tag') || ''} onChange={(e) => update('tag', e.target.value)}>
+        <select
+          value={params.get("tag") || ""}
+          onChange={(e) => update("tag", e.target.value)}
+        >
           <option value="">Все теги</option>
           {tags.map((t) => (
             <option value={t.tag_id} key={t.tag_id}>
@@ -691,8 +898,8 @@ function Filters({
       <label>
         <span className="sr-only">Издание Minecraft</span>
         <select
-          value={params.get('edition') || ''}
-          onChange={(e) => update('edition', e.target.value)}
+          value={params.get("edition") || ""}
+          onChange={(e) => update("edition", e.target.value)}
         >
           <option value="">Все издания</option>
           <option>Java</option>
@@ -704,11 +911,11 @@ function Filters({
         <input
           placeholder="Версия, например 1.21"
           maxLength={20}
-          defaultValue={params.get('version') || ''}
-          key={params.get('version') || ''}
-          onBlur={(e) => update('version', e.target.value.trim())}
+          defaultValue={params.get("version") || ""}
+          key={params.get("version") || ""}
+          onBlur={(e) => update("version", e.target.value.trim())}
           onKeyDown={(e) => {
-            if (e.key === 'Enter') e.currentTarget.blur();
+            if (e.key === "Enter") e.currentTarget.blur();
           }}
         />
       </label>
@@ -717,8 +924,8 @@ function Filters({
           className="text-button"
           onClick={() => {
             const p = new URLSearchParams();
-            if (params.get('q')) p.set('q', params.get('q')!);
-            if (params.get('type')) p.set('type', params.get('type')!);
+            if (params.get("q")) p.set("q", params.get("q")!);
+            if (params.get("type")) p.set("type", params.get("type")!);
             setParams(p);
           }}
         >
@@ -729,7 +936,7 @@ function Filters({
   );
 }
 function HomePage() {
-  const topics = useLoad<List<Topic>>('/topics?sort=activity');
+  const topics = useLoad<List<Topic>>("/topics?sort=activity");
   return (
     <>
       <div className="page-heading">
@@ -740,9 +947,24 @@ function HomePage() {
       </div>
       <section className="home-links" aria-label="Разделы форума">
         {[
-          ['/forum', 'chat', 'Форум', 'Обсуждения Minecraft, постройки и открытия.'],
-          ['/help', 'document', 'Правила и помощь', 'Всё, что нужно для общения в сообществе.'],
-          ['/profile', 'user', 'Мой профиль', 'Ваши темы, сохранённые обсуждения и настройки.'],
+          [
+            "/forum",
+            "chat",
+            "Форум",
+            "Обсуждения Minecraft, постройки и открытия.",
+          ],
+          [
+            "/help",
+            "document",
+            "Правила и помощь",
+            "Всё, что нужно для общения в сообществе.",
+          ],
+          [
+            "/profile",
+            "user",
+            "Мой профиль",
+            "Ваши темы, сохранённые обсуждения и настройки.",
+          ],
         ].map(([to, icon, title, description]) => (
           <Link className="home-row" to={to} key={to}>
             <Icon name={icon} />
@@ -759,7 +981,9 @@ function HomePage() {
       {topics.loading ? (
         <Loading />
       ) : (
-        topics.data?.items.slice(0, 4).map((t) => <TopicRow key={t.topic_id} topic={t} />)
+        topics.data?.items
+          .slice(0, 4)
+          .map((t) => <TopicRow key={t.topic_id} topic={t} />)
       )}
       <Link className="text-button" to="/forum">
         Все обсуждения →
@@ -779,14 +1003,18 @@ function CategoriesPage() {
       </div>
       <section className="category-directory">
         {categories.map((c) => (
-          <Link className="home-row" to={'/category/' + c.category_id} key={c.category_id}>
+          <Link
+            className="home-row"
+            to={"/category/" + c.category_id}
+            key={c.category_id}
+          >
             <Icon name="cube" />
             <div>
               <h2>{c.name}</h2>
               <p>{c.description}</p>
               <small>
-                {c._count.topic_category_id_links}{' '}
-                {noun(c._count.topic_category_id_links, 'тема', 'темы', 'тем')}
+                {c._count.topic_category_id_links}{" "}
+                {noun(c._count.topic_category_id_links, "тема", "темы", "тем")}
               </small>
             </div>
             <Icon name="chevron" />
@@ -813,7 +1041,7 @@ function SettingsPage() {
             onClose={() => {}}
             onSave={(u) => {
               setUser(u);
-              toast('Профиль обновлён');
+              toast("Профиль обновлён");
             }}
           />
         </section>
@@ -828,8 +1056,8 @@ function SettingsPage() {
           <section className="panel padded">
             <h2>Уведомления и подписки</h2>
             <p>
-              Подписка включается кнопкой «Следить за темой» в обсуждении. Ответы на ваши сообщения
-              также создают уведомления.
+              Подписка включается кнопкой «Следить за темой» в обсуждении.
+              Ответы на ваши сообщения также создают уведомления.
             </p>
             <Link className="text-button" to="/notifications">
               Открыть уведомления →
@@ -845,31 +1073,35 @@ function ForumPage({ bookmarks = false }: { bookmarks?: boolean }) {
     [params, setParams] = useSearchParams(),
     { categories } = useContext(Catalog);
   const p = new URLSearchParams(params);
-  if (category) p.set('category', category);
-  if (bookmarks) p.set('bookmarks', 'true');
-  const { data, error, loading } = useLoad<List<Topic>>('/topics?' + p),
+  if (category) p.set("category", category);
+  if (bookmarks) p.set("bookmarks", "true");
+  const { data, error, loading } = useLoad<List<Topic>>("/topics?" + p),
     selected = categories.find((c) => String(c.category_id) === category);
   return (
     <>
-      <div className={!category && !bookmarks ? 'sr-only' : 'breadcrumbs'}>
+      <div className={!category && !bookmarks ? "sr-only" : "breadcrumbs"}>
         <Link to="/forum">Форум</Link>
         {selected && <> / {selected.name}</>}
-        {bookmarks && ' / Закладки'}
+        {bookmarks && " / Закладки"}
       </div>
       <div className="page-heading">
         <div>
-          <p className="eyebrow">{bookmarks ? 'СОХРАНЁННОЕ' : 'MINECRAFT'}</p>
-          <h1>{bookmarks ? 'Мои закладки' : selected?.name || 'Форум'}</h1>
-          {selected?.description && <p className="muted">{selected.description}</p>}
+          <p className="eyebrow">{bookmarks ? "СОХРАНЁННОЕ" : "MINECRAFT"}</p>
+          <h1>{bookmarks ? "Мои закладки" : selected?.name || "Форум"}</h1>
+          {selected?.description && (
+            <p className="muted">{selected.description}</p>
+          )}
         </div>
         <div className="heading-actions">
           <Link
-            className={!category && !bookmarks ? 'primary square-action' : 'primary'}
+            className={
+              !category && !bookmarks ? "primary square-action" : "primary"
+            }
             aria-label="Создать тему"
             title="Создать тему"
-            to={'/new' + (category ? '?category=' + category : '')}
+            to={"/new" + (category ? "?category=" + category : "")}
           >
-            {!category && !bookmarks ? <Icon name="plus" /> : '＋ Создать тему'}
+            {!category && !bookmarks ? <Icon name="plus" /> : "＋ Создать тему"}
           </Link>
           {!category && !bookmarks && (
             <Link
@@ -886,15 +1118,19 @@ function ForumPage({ bookmarks = false }: { bookmarks?: boolean }) {
       {!category && !bookmarks && (
         <section aria-label="Категории" className="categories">
           {categories.slice(0, 3).map((c, i) => (
-            <Link className="category-card" key={c.category_id} to={`/category/${c.category_id}`}>
+            <Link
+              className="category-card"
+              key={c.category_id}
+              to={`/category/${c.category_id}`}
+            >
               <span className="category-number">
-                <Icon name={i === 1 ? 'code' : i === 2 ? 'users' : 'cube'} />
+                <Icon name={i === 1 ? "code" : i === 2 ? "users" : "cube"} />
               </span>
               <h3>{c.name}</h3>
               <p>{c.description}</p>
               <small>
-                {c._count.topic_category_id_links}{' '}
-                {noun(c._count.topic_category_id_links, 'тема', 'темы', 'тем')}
+                {c._count.topic_category_id_links}{" "}
+                {noun(c._count.topic_category_id_links, "тема", "темы", "тем")}
               </small>
               <span className="category-chevron">
                 <Icon name="chevron" />
@@ -907,14 +1143,18 @@ function ForumPage({ bookmarks = false }: { bookmarks?: boolean }) {
         {!category && !bookmarks && (
           <div className="tabs forum-tabs">
             <button
-              className={(params.get('sort') || 'activity') !== 'popular' ? 'selected' : ''}
-              onClick={() => setParams({ sort: 'activity' })}
+              className={
+                (params.get("sort") || "activity") !== "popular"
+                  ? "selected"
+                  : ""
+              }
+              onClick={() => setParams({ sort: "activity" })}
             >
               <Icon name="clock" /> Последние темы
             </button>
             <button
-              className={params.get('sort') === 'popular' ? 'selected' : ''}
-              onClick={() => setParams({ sort: 'popular' })}
+              className={params.get("sort") === "popular" ? "selected" : ""}
+              onClick={() => setParams({ sort: "popular" })}
             >
               <Icon name="heart" /> Популярные
             </button>
@@ -922,7 +1162,9 @@ function ForumPage({ bookmarks = false }: { bookmarks?: boolean }) {
         )}
         <details
           className={
-            !category && !bookmarks ? 'filter-disclosure' : 'filter-disclosure always-open'
+            !category && !bookmarks
+              ? "filter-disclosure"
+              : "filter-disclosure always-open"
           }
           open={category || bookmarks ? true : undefined}
         >
@@ -931,17 +1173,21 @@ function ForumPage({ bookmarks = false }: { bookmarks?: boolean }) {
           </summary>
           <div className="panel-heading">
             <h2>
-              {bookmarks ? 'Сохранённые темы' : category ? 'Темы категории' : 'Все обсуждения'}{' '}
-              <span className="muted">{data?.total ?? ''}</span>
+              {bookmarks
+                ? "Сохранённые темы"
+                : category
+                  ? "Темы категории"
+                  : "Все обсуждения"}{" "}
+              <span className="muted">{data?.total ?? ""}</span>
             </h2>
             <label>
               <span className="sr-only">Сортировка</span>
               <select
-                value={params.get('sort') || 'activity'}
+                value={params.get("sort") || "activity"}
                 onChange={(e) => {
                   const p = new URLSearchParams(params);
-                  p.set('sort', e.target.value);
-                  p.delete('page');
+                  p.set("sort", e.target.value);
+                  p.delete("page");
                   setParams(p);
                 }}
               >
@@ -951,7 +1197,11 @@ function ForumPage({ bookmarks = false }: { bookmarks?: boolean }) {
               </select>
             </label>
           </div>
-          <Filters params={params} setParams={setParams} showCategory={!category} />
+          <Filters
+            params={params}
+            setParams={setParams}
+            showCategory={!category}
+          />
         </details>
         <ErrorBox error={error} />
         {loading ? (
@@ -962,8 +1212,8 @@ function ForumPage({ bookmarks = false }: { bookmarks?: boolean }) {
           !error && (
             <Empty>
               {bookmarks
-                ? 'Пока нет закладок. Сохраните интересную тему, чтобы вернуться к ней позже.'
-                : 'Здесь пока тихо. Создайте первую тему!'}
+                ? "Пока нет закладок. Сохраните интересную тему, чтобы вернуться к ней позже."
+                : "Здесь пока тихо. Создайте первую тему!"}
             </Empty>
           )
         )}
@@ -972,7 +1222,7 @@ function ForumPage({ bookmarks = false }: { bookmarks?: boolean }) {
             {...data}
             onChange={(page) => {
               const p = new URLSearchParams(params);
-              p.set('page', String(page));
+              p.set("page", String(page));
               setParams(p);
             }}
           />
@@ -983,21 +1233,26 @@ function ForumPage({ bookmarks = false }: { bookmarks?: boolean }) {
 }
 function SearchPage() {
   const [params, setParams] = useSearchParams(),
-    q = params.get('q') || '',
-    type = params.get('type') || 'topics';
+    q = params.get("q") || "",
+    type = params.get("type") || "topics";
   const { data, error, loading } = useLoad<
     List<
       | Topic
       | User
-      | { message_id: number; topic_id: number; body: string; topic_ref: { title: string } }
+      | {
+          message_id: number;
+          topic_id: number;
+          body: string;
+          topic_ref: { title: string };
+        }
     >
-  >(q.trim() ? '/search?' + params : '/topics?');
+  >(q.trim() ? "/search?" + params : "/topics?");
   return (
     <>
       <div className="page-heading">
         <div>
           <p className="eyebrow">ПОИСК ПО ФОРУМУ</p>
-          <h1>{q ? `Результаты для «${q}»` : 'Поиск'}</h1>
+          <h1>{q ? `Результаты для «${q}»` : "Поиск"}</h1>
         </div>
       </div>
       <form
@@ -1005,7 +1260,7 @@ function SearchPage() {
         onSubmit={(e) => {
           e.preventDefault();
           const f = new FormData(e.currentTarget);
-          setParams({ q: String(f.get('q') || ''), type: 'topics' });
+          setParams({ q: String(f.get("q") || ""), type: "topics" });
         }}
       >
         <label className="sr-only" htmlFor="page-search">
@@ -1026,19 +1281,19 @@ function SearchPage() {
       </form>
       <div className="tabs" role="tablist">
         {[
-          ['topics', 'Темы'],
-          ['messages', 'Сообщения'],
-          ['users', 'Игроки'],
+          ["topics", "Темы"],
+          ["messages", "Сообщения"],
+          ["users", "Игроки"],
         ].map(([key, name]) => (
           <button
             role="tab"
             aria-selected={type === key}
-            className={type === key ? 'selected' : ''}
+            className={type === key ? "selected" : ""}
             key={key}
             onClick={() => {
               const p = new URLSearchParams(params);
-              p.set('type', key);
-              p.delete('page');
+              p.set("type", key);
+              p.delete("page");
               setParams(p);
             }}
           >
@@ -1047,15 +1302,15 @@ function SearchPage() {
         ))}
       </div>
       <section className="panel">
-        {type !== 'users' && <Filters params={params} setParams={setParams} />}
+        {type !== "users" && <Filters params={params} setParams={setParams} />}
         <ErrorBox error={error} />
         {loading ? (
           <Loading />
         ) : q && data?.items.length ? (
           data.items.map((item, i) =>
-            type === 'topics' ? (
+            type === "topics" ? (
               <TopicRow key={i} topic={item as Topic} />
-            ) : type === 'users' ? (
+            ) : type === "users" ? (
               <div className="search-item" key={i}>
                 <UserLink user={item as User} />
                 <p className="muted">{(item as User).bio}</p>
@@ -1065,7 +1320,9 @@ function SearchPage() {
                 <Link
                   to={`/topics/${(item as { topic_id: number }).topic_id}?message=${(item as { message_id: number }).message_id}`}
                 >
-                  <h3>{(item as { topic_ref: { title: string } }).topic_ref.title}</h3>
+                  <h3>
+                    {(item as { topic_ref: { title: string } }).topic_ref.title}
+                  </h3>
                 </Link>
                 <p>{(item as { body: string }).body.slice(0, 300)}</p>
               </div>
@@ -1075,8 +1332,8 @@ function SearchPage() {
           !error && (
             <Empty>
               {q
-                ? 'Ничего не найдено. Попробуйте другие слова или измените фильтры.'
-                : 'Введите запрос для поиска по темам, сообщениям и игрокам.'}
+                ? "Ничего не найдено. Попробуйте другие слова или измените фильтры."
+                : "Введите запрос для поиска по темам, сообщениям и игрокам."}
             </Empty>
           )
         )}
@@ -1085,7 +1342,7 @@ function SearchPage() {
             {...data}
             onChange={(page) => {
               const p = new URLSearchParams(params);
-              p.set('page', String(page));
+              p.set("page", String(page));
               setParams(p);
             }}
           />
@@ -1118,7 +1375,12 @@ function Modal({
     >
       <div className="modal-heading">
         <h2>{title}</h2>
-        <button className="icon" type="button" onClick={onClose} aria-label="Закрыть">
+        <button
+          className="icon"
+          type="button"
+          onClick={onClose}
+          aria-label="Закрыть"
+        >
           ×
         </button>
       </div>
@@ -1131,25 +1393,25 @@ function Report({
   id,
   onClose,
 }: {
-  type: 'topic' | 'message' | 'user';
+  type: "topic" | "message" | "user";
   id: number;
   onClose: () => void;
 }) {
   const toast = useContext(Toast),
-    [reason, setReason] = useState('Спам'),
-    [explanation, setExplanation] = useState(''),
-    [error, setError] = useState(''),
+    [reason, setReason] = useState("Спам"),
+    [explanation, setExplanation] = useState(""),
+    [error, setError] = useState(""),
     [busy, setBusy] = useState(false);
   async function submit(e: React.FormEvent) {
     e.preventDefault();
     setBusy(true);
-    setError('');
+    setError("");
     try {
       await api(
-        '/complaints',
-        json('POST', { target_type: type, target_id: id, reason, explanation }),
+        "/complaints",
+        json("POST", { target_type: type, target_id: id, reason, explanation }),
       );
-      toast('Жалоба сохранена. Панель её рассмотрения не входит в эту версию.');
+      toast("Жалоба сохранена. Панель её рассмотрения не входит в эту версию.");
       onClose();
     } catch (e) {
       setError((e as Error).message);
@@ -1165,9 +1427,11 @@ function Report({
         <label>
           Причина
           <select value={reason} onChange={(e) => setReason(e.target.value)}>
-            {['Спам', 'Оскорбления', 'Неподходящий контент', 'Другое'].map((x) => (
-              <option key={x}>{x}</option>
-            ))}
+            {["Спам", "Оскорбления", "Неподходящий контент", "Другое"].map(
+              (x) => (
+                <option key={x}>{x}</option>
+              ),
+            )}
           </select>
         </label>
         <label>
@@ -1180,18 +1444,18 @@ function Report({
           />
         </label>
         <button disabled={busy} className="primary">
-          {busy ? 'Отправляем…' : 'Отправить жалобу'}
+          {busy ? "Отправляем…" : "Отправить жалобу"}
         </button>
       </form>
     </Modal>
   );
 }
 function Editor({
-  initial = '',
+  initial = "",
   initialUploads = [],
   onDraftChange,
   onValidate,
-  submitLabel = 'Отправить',
+  submitLabel = "Отправить",
   onSubmit,
   onCancel,
 }: {
@@ -1207,7 +1471,7 @@ function Editor({
     [uploads, setUploads] = useState<Upload[]>(initialUploads),
     [busy, setBusy] = useState(false),
     [uploading, setUploading] = useState(false),
-    [error, setError] = useState(''),
+    [error, setError] = useState(""),
     [preview, setPreview] = useState(false);
   const area = useRef<HTMLTextAreaElement>(null),
     input = useRef<HTMLInputElement>(null);
@@ -1219,7 +1483,7 @@ function Editor({
     if (!el) return;
     const a = el.selectionStart,
       b = el.selectionEnd;
-    const insert = before + (body.slice(a, b) || 'текст') + after;
+    const insert = before + (body.slice(a, b) || "текст") + after;
     setBody(body.slice(0, a) + insert + body.slice(b));
     setTimeout(() => {
       el.focus();
@@ -1229,44 +1493,44 @@ function Editor({
   async function upload(file?: File) {
     if (!file) return;
     if (uploads.length >= 5) {
-      setError('Не более 5 вложений');
+      setError("Не более 5 вложений");
       return;
     }
     if (file.size > 10 * 1024 * 1024) {
-      setError('Размер файла — не более 10 МБ');
+      setError("Размер файла — не более 10 МБ");
       return;
     }
     setUploading(true);
-    setError('');
+    setError("");
     try {
       const f = new FormData();
-      f.append('file', file);
-      const up = await api<Upload>('/uploads', { method: 'POST', body: f });
+      f.append("file", file);
+      const up = await api<Upload>("/uploads", { method: "POST", body: f });
       setUploads((v) => [...v, { ...up, uploadedAt: Date.now() }]);
     } catch (e) {
       setError((e as Error).message);
     } finally {
       setUploading(false);
-      if (input.current) input.current.value = '';
+      if (input.current) input.current.value = "";
     }
   }
   async function submit(e: React.FormEvent) {
     e.preventDefault();
     if (onValidate && !onValidate()) return;
     if (!body.trim()) {
-      setError('Введите сообщение');
+      setError("Введите сообщение");
       setPreview(false);
       setTimeout(() => area.current?.focus(), 0);
       return;
     }
     setBusy(true);
-    setError('');
+    setError("");
     try {
       await onSubmit(
         body,
         uploads.map((x) => x.upload_id),
       );
-      setBody('');
+      setBody("");
       setUploads([]);
     } catch (e) {
       setError((e as Error).message);
@@ -1282,18 +1546,23 @@ function Editor({
           className="icon"
           type="button"
           aria-label="Жирный текст"
-          onClick={() => format('**', '**')}
+          onClick={() => format("**", "**")}
         >
           <b>B</b>
         </button>
-        <button className="icon" type="button" aria-label="Курсив" onClick={() => format('*', '*')}>
+        <button
+          className="icon"
+          type="button"
+          aria-label="Курсив"
+          onClick={() => format("*", "*")}
+        >
           <i>I</i>
         </button>
         <button
           className="icon"
           type="button"
           aria-label="Ссылка"
-          onClick={() => format('[', '](https://example.com)')}
+          onClick={() => format("[", "](https://example.com)")}
         >
           ↗
         </button>
@@ -1301,7 +1570,7 @@ function Editor({
           className="icon"
           type="button"
           aria-label="Список"
-          onClick={() => format('\n- ', '')}
+          onClick={() => format("\n- ", "")}
         >
           <Icon name="list" />
         </button>
@@ -1309,7 +1578,7 @@ function Editor({
           className="icon"
           type="button"
           aria-label="Код"
-          onClick={() => format('\n```\n', '\n```\n')}
+          onClick={() => format("\n```\n", "\n```\n")}
         >
           ‹/›
         </button>
@@ -1318,12 +1587,12 @@ function Editor({
           type="button"
           onClick={() => setPreview(!preview)}
         >
-          {preview ? 'Редактор' : 'Предпросмотр'}
+          {preview ? "Редактор" : "Предпросмотр"}
         </button>
       </div>
       {preview ? (
         <div className="markdown editor-preview">
-          <SafeMarkdown body={body || 'Предпросмотр сообщения'} />
+          <SafeMarkdown body={body || "Предпросмотр сообщения"} />
         </div>
       ) : (
         <label>
@@ -1348,7 +1617,9 @@ function Editor({
               className="icon"
               type="button"
               aria-label={`Убрать ${up.file_name}`}
-              onClick={() => setUploads((v) => v.filter((x) => x.upload_id !== up.upload_id))}
+              onClick={() =>
+                setUploads((v) => v.filter((x) => x.upload_id !== up.upload_id))
+              }
             >
               ×
             </button>
@@ -1372,7 +1643,7 @@ function Editor({
             type="button"
             onClick={() => input.current?.click()}
           >
-            {uploading ? 'Загружаем…' : '＋ Прикрепить файл'}
+            {uploading ? "Загружаем…" : "＋ Прикрепить файл"}
           </button>
           <small className="muted">До 5 файлов, по 10 МБ</small>
         </div>
@@ -1383,7 +1654,7 @@ function Editor({
             </button>
           )}
           <button disabled={busy || uploading} className="primary">
-            {busy ? 'Отправляем…' : submitLabel + ' →'}
+            {busy ? "Отправляем…" : submitLabel + " →"}
           </button>
         </div>
       </div>
@@ -1407,7 +1678,11 @@ function SafeMarkdown({ body }: { body: string }) {
     </Markdown>
   );
 }
-function AttachmentLink({ file }: { file: Message['attachment_message_id_links'][number] }) {
+function AttachmentLink({
+  file,
+}: {
+  file: Message["attachment_message_id_links"][number];
+}) {
   const toast = useContext(Toast),
     [busy, setBusy] = useState(false),
     [imageFailed, setImageFailed] = useState(false);
@@ -1417,13 +1692,17 @@ function AttachmentLink({ file }: { file: Message['attachment_message_id_links']
     if (busy) return;
     setBusy(true);
     try {
-      const response = await fetch(file.file_url, { credentials: 'same-origin' });
+      const response = await fetch(file.file_url, {
+        credentials: "same-origin",
+      });
       if (!response.ok) {
         const detail = await response.json().catch(() => null);
-        throw new Error(detail?.error || 'Не удалось скачать файл. Попробуйте позже.');
+        throw new Error(
+          detail?.error || "Не удалось скачать файл. Попробуйте позже.",
+        );
       }
       const url = URL.createObjectURL(await response.blob());
-      const link = document.createElement('a');
+      const link = document.createElement("a");
       link.href = url;
       link.download = file.file_name;
       document.body.appendChild(link);
@@ -1437,8 +1716,13 @@ function AttachmentLink({ file }: { file: Message['attachment_message_id_links']
     }
   }
   return (
-    <a className="attachment" href={file.file_url} onClick={download} aria-busy={busy}>
-      {file.file_type?.startsWith('image/') && !imageFailed && (
+    <a
+      className="attachment"
+      href={file.file_url}
+      onClick={download}
+      aria-busy={busy}
+    >
+      {file.file_type?.startsWith("image/") && !imageFailed && (
         <img
           src={file.file_url}
           loading="lazy"
@@ -1446,7 +1730,7 @@ function AttachmentLink({ file }: { file: Message['attachment_message_id_links']
           onError={() => setImageFailed(true)}
         />
       )}
-      <span>{busy ? 'Скачиваем…' : `↓ ${file.file_name}`}</span>
+      <span>{busy ? "Скачиваем…" : `↓ ${file.file_name}`}</span>
     </a>
   );
 }
@@ -1457,30 +1741,33 @@ function NewTopic() {
     nav = useNavigate();
   const key = `minecraft-forum:new-topic:v1:${user!.user_id}`;
   const [draft, setDraft] = useState<TopicDraft>(() =>
-      readDraft(key, params.get('category') || ''),
+      readDraft(key, params.get("category") || ""),
     ),
     [attempted, setAttempted] = useState(false),
-    [storageError, setStorageError] = useState(''),
+    [storageError, setStorageError] = useState(""),
     [editorRevision, setEditorRevision] = useState(0);
   const completed = useRef(false),
     titleInput = useRef<HTMLInputElement>(null),
     categoryInput = useRef<HTMLSelectElement>(null);
   const { title, category, edition, version, selected } = draft;
-  const update = (value: Partial<TopicDraft>) => setDraft((old) => ({ ...old, ...value }));
+  const update = (value: Partial<TopicDraft>) =>
+    setDraft((old) => ({ ...old, ...value }));
   const saveEditor = useCallback((body: string, uploads: Upload[]) => {
     if (!completed.current)
       setDraft((old) =>
-        old.body === body && old.uploads === uploads ? old : { ...old, body, uploads },
+        old.body === body && old.uploads === uploads
+          ? old
+          : { ...old, body, uploads },
       );
   }, []);
   useEffect(() => {
     if (completed.current) return;
     try {
       sessionStorage.setItem(key, JSON.stringify(draft));
-      setStorageError('');
+      setStorageError("");
     } catch {
       setStorageError(
-        'Черновик не удалось сохранить в браузере. Не закрывайте страницу до публикации.',
+        "Черновик не удалось сохранить в браузере. Не закрывайте страницу до публикации.",
       );
     }
   }, [draft, key]);
@@ -1497,8 +1784,8 @@ function NewTopic() {
     return true;
   }
   function discard() {
-    if (!window.confirm('Удалить черновик темы?')) return;
-    setDraft(emptyDraft(params.get('category') || ''));
+    if (!window.confirm("Удалить черновик темы?")) return;
+    setDraft(emptyDraft(params.get("category") || ""));
     setAttempted(false);
     setEditorRevision((v) => v + 1);
     try {
@@ -1509,8 +1796,8 @@ function NewTopic() {
   }
   async function submit(body: string, upload_ids: string[]) {
     const topic = await api<{ topic_id: number }>(
-      '/topics',
-      json('POST', {
+      "/topics",
+      json("POST", {
         title,
         body,
         category_id: Number(category),
@@ -1537,7 +1824,9 @@ function NewTopic() {
         <div>
           <p className="eyebrow">ЕСТЬ ЧТО ОБСУДИТЬ?</p>
           <h1>Создать тему</h1>
-          <p className="muted">Понятный заголовок поможет другим игрокам найти ваше обсуждение.</p>
+          <p className="muted">
+            Понятный заголовок поможет другим игрокам найти ваше обсуждение.
+          </p>
         </div>
       </div>
       <section className="panel padded">
@@ -1552,7 +1841,9 @@ function NewTopic() {
             ref={titleInput}
             aria-invalid={attempted && title.trim().length < 3}
             aria-describedby={
-              attempted && title.trim().length < 3 ? 'topic-title-error' : undefined
+              attempted && title.trim().length < 3
+                ? "topic-title-error"
+                : undefined
             }
             maxLength={255}
             required
@@ -1575,7 +1866,9 @@ function NewTopic() {
                 ref={categoryInput}
                 aria-label="Категория"
                 aria-invalid={attempted && !category}
-                aria-describedby={attempted && !category ? 'topic-category-error' : undefined}
+                aria-describedby={
+                  attempted && !category ? "topic-category-error" : undefined
+                }
                 required
                 value={category}
                 onChange={(e) => update({ category: e.target.value })}
@@ -1596,7 +1889,10 @@ function NewTopic() {
           </div>
           <label>
             Издание
-            <select value={edition} onChange={(e) => update({ edition: e.target.value })}>
+            <select
+              value={edition}
+              onChange={(e) => update({ edition: e.target.value })}
+            >
               <option>Java</option>
               <option>Bedrock</option>
             </select>
@@ -1621,7 +1917,9 @@ function NewTopic() {
                 <input
                   type="checkbox"
                   checked={selected.includes(t.tag_id)}
-                  disabled={!selected.includes(t.tag_id) && selected.length >= 5}
+                  disabled={
+                    !selected.includes(t.tag_id) && selected.length >= 5
+                  }
                   onChange={(e) =>
                     update({
                       selected: e.target.checked
@@ -1683,7 +1981,8 @@ function MessageCard({
     [busy, setBusy] = useState(false),
     [showEmoji, setShowEmoji] = useState(false);
   const own = message.author_id === user?.user_id,
-    visible = message.status === 'visible';
+    visible = message.status === "visible",
+    isMod = ["moderator", "admin"].includes(user?.role_ref?.name || "");
   async function action(fn: () => Promise<unknown>) {
     if (busy) return;
     setBusy(true);
@@ -1696,27 +1995,35 @@ function MessageCard({
       setBusy(false);
     }
   }
-  const reactions = [...new Set(message.reaction_message_id_links.map((x) => x.emoji))];
+  const reactions = [
+    ...new Set(message.reaction_message_id_links.map((x) => x.emoji)),
+  ];
   return (
     <>
       <article
-        id={'message-' + message.message_id}
-        className={'message-card' + (!visible ? ' tombstone' : '')}
+        id={"message-" + message.message_id}
+        className={"message-card" + (!visible ? " tombstone" : "")}
         style={{ marginLeft: `${Math.min(depth, 4) * 16}px` }}
       >
         {visible ? (
           <>
             <div className="message-heading">
               <UserLink user={message.author_ref!} />
-              <time dateTime={message.created_at}>{date(message.created_at)}</time>
-              <a className="message-anchor" href={'#message-' + message.message_id}>
+              <time dateTime={message.created_at}>
+                {date(message.created_at)}
+              </time>
+              <a
+                className="message-anchor"
+                href={"#message-" + message.message_id}
+              >
                 #{message.message_id}
               </a>
             </div>
             {message.parent_message_id && (
               <p className="reply-context">
                 <Link to={`?message=${message.parent_message_id}`}>
-                  <Icon name="reply" /> Ответ на сообщение #{message.parent_message_id}
+                  <Icon name="reply" /> Ответ на сообщение #
+                  {message.parent_message_id}
                 </Link>
               </p>
             )}
@@ -1728,8 +2035,8 @@ function MessageCard({
                   onCancel={() => setEditing(false)}
                   onSubmit={async (body, upload_ids) => {
                     await api(
-                      '/messages/' + message.message_id,
-                      json('PATCH', { body, upload_ids }),
+                      "/messages/" + message.message_id,
+                      json("PATCH", { body, upload_ids }),
                     );
                     setEditing(false);
                     onChange();
@@ -1742,8 +2049,13 @@ function MessageCard({
                       className="icon"
                       aria-label={`Удалить вложение ${a.file_name}`}
                       onClick={() => {
-                        if (confirm('Удалить это вложение?'))
-                          action(() => api('/attachments/' + a.attachment_id, json('DELETE')));
+                        if (confirm("Удалить это вложение?"))
+                          action(() =>
+                            api(
+                              "/attachments/" + a.attachment_id,
+                              json("DELETE"),
+                            ),
+                          );
                       }}
                     >
                       ×
@@ -1764,7 +2076,9 @@ function MessageCard({
               </>
             )}
             {message.updated_at && (
-              <small className="muted">Изменено {date(message.updated_at)}</small>
+              <small className="muted">
+                Изменено {date(message.updated_at)}
+              </small>
             )}
             <div className="message-actions">
               <div className="reactions">
@@ -1772,50 +2086,60 @@ function MessageCard({
                   const entries = message.reaction_message_id_links.filter(
                     (x) => x.emoji === emoji,
                   );
-                  return (
+                  return user ? (
                     <button
                       disabled={busy}
                       className={
-                        'reaction' +
-                        (entries.some((x) => x.user_id === user?.user_id) ? ' reacted' : '')
+                        "reaction" +
+                        (entries.some((x) => x.user_id === user.user_id)
+                          ? " reacted"
+                          : "")
                       }
                       key={emoji}
-                      aria-pressed={entries.some((x) => x.user_id === user?.user_id)}
+                      aria-pressed={entries.some(
+                        (x) => x.user_id === user.user_id,
+                      )}
                       onClick={() =>
                         action(() =>
                           api(
-                            '/messages/' + message.message_id + '/reactions',
-                            json('POST', { emoji }),
+                            "/messages/" + message.message_id + "/reactions",
+                            json("POST", { emoji }),
                           ),
                         )
                       }
                     >
                       {emoji} {entries.length}
                     </button>
+                  ) : (
+                    <span className="reaction" key={emoji}>
+                      {emoji} {entries.length}
+                    </span>
                   );
                 })}
-                <button
-                  className="icon"
-                  aria-label="Добавить реакцию"
-                  aria-expanded={showEmoji}
-                  onClick={() => setShowEmoji(!showEmoji)}
-                >
-                  ☺＋
-                </button>
-                {showEmoji && (
+                {user && (
+                  <button
+                    className="icon"
+                    aria-label="Добавить реакцию"
+                    aria-expanded={showEmoji}
+                    onClick={() => setShowEmoji(!showEmoji)}
+                  >
+                    ☺＋
+                  </button>
+                )}
+                {user && showEmoji && (
                   <div className="emoji-picker">
-                    {['👍', '❤️', '😂', '🔥', '🎉', '😮', '👎'].map((emoji) => (
+                    {["👍", "❤️", "😂", "🔥", "🎉", "😮", "👎"].map((emoji) => (
                       <button
                         className="icon"
                         disabled={busy}
                         key={emoji}
-                        aria-label={'Реакция ' + emoji}
+                        aria-label={"Реакция " + emoji}
                         onClick={() => {
                           setShowEmoji(false);
                           action(() =>
                             api(
-                              '/messages/' + message.message_id + '/reactions',
-                              json('POST', { emoji }),
+                              "/messages/" + message.message_id + "/reactions",
+                              json("POST", { emoji }),
                             ),
                           );
                         }}
@@ -1827,62 +2151,155 @@ function MessageCard({
                 )}
               </div>
               <div className="button-row">
-                {!closed && (
-                  <button className="text-button" onClick={() => onReply(message)}>
+                {!closed && user && (
+                  <button
+                    className="text-button"
+                    onClick={() => onReply(message)}
+                  >
                     <Icon name="reply" /> Ответить
                   </button>
                 )}
                 <details
                   className="message-menu"
                   onClick={(e) => {
-                    if ((e.target as Element).closest('button')) e.currentTarget.open = false;
+                    if ((e.target as Element).closest("button"))
+                      e.currentTarget.open = false;
                   }}
                 >
                   <summary aria-label="Действия с сообщением">⋯</summary>
                   <div>
                     {own && !closed && (
-                      <button onClick={() => setEditing(true)}>Редактировать</button>
+                      <button onClick={() => setEditing(true)}>
+                        Редактировать
+                      </button>
                     )}
                     {own && !closed && message.message_id !== initialId && (
                       <button
                         className="danger-text"
                         disabled={busy}
                         onClick={() => {
-                          if (confirm('Удалить ваше сообщение? Ответы других игроков сохранятся.'))
-                            action(() => api('/messages/' + message.message_id, json('DELETE')));
+                          if (
+                            confirm(
+                              "Удалить ваше сообщение? Ответы других игроков сохранятся.",
+                            )
+                          )
+                            action(() =>
+                              api(
+                                "/messages/" + message.message_id,
+                                json("DELETE"),
+                              ),
+                            );
                         }}
                       >
                         Удалить
                       </button>
                     )}
-                    {!own && <button onClick={() => setReport(true)}>Пожаловаться</button>}
+                    {!own && user && (
+                      <button onClick={() => setReport(true)}>
+                        Пожаловаться
+                      </button>
+                    )}
+                    {isMod && visible && (
+                      <>
+                        <button
+                          disabled={busy}
+                          onClick={() =>
+                            action(() =>
+                              api(
+                                `/mod/messages/${message.message_id}/status`,
+                                json("PATCH", {
+                                  status: "hidden",
+                                  reason: "Проверка модератора",
+                                }),
+                              ),
+                            )
+                          }
+                        >
+                          Скрыть сообщение
+                        </button>
+                        <button
+                          className="danger-text"
+                          disabled={busy}
+                          onClick={() => {
+                            if (
+                              confirm(
+                                "Удалить сообщение из публичного доступа?",
+                              )
+                            )
+                              action(() =>
+                                api(
+                                  `/mod/messages/${message.message_id}/status`,
+                                  json("PATCH", {
+                                    status: "deleted",
+                                    reason: "Удалено модератором",
+                                  }),
+                                ),
+                              );
+                          }}
+                        >
+                          Удалить сообщение
+                        </button>
+                      </>
+                    )}
                   </div>
                 </details>
               </div>
             </div>
           </>
         ) : (
-          <p>Сообщение удалено. Ответы сохранены.</p>
+          <>
+            <p>
+              {message.status === "hidden"
+                ? "Сообщение скрыто модератором."
+                : "Сообщение удалено. Ответы сохранены."}
+            </p>
+            {isMod && message.status === "hidden" && (
+              <button
+                className="secondary"
+                disabled={busy}
+                onClick={() =>
+                  action(() =>
+                    api(
+                      `/mod/messages/${message.message_id}/status`,
+                      json("PATCH", {
+                        status: "visible",
+                        reason: "Восстановлено модератором",
+                      }),
+                    ),
+                  )
+                }
+              >
+                Восстановить
+              </button>
+            )}
+          </>
         )}
         {replyCount > 0 && (
           <button
             className="text-button thread-toggle"
             aria-expanded={expanded}
-            aria-controls={'replies-' + message.message_id}
+            aria-controls={"replies-" + message.message_id}
             onClick={onToggleReplies}
           >
-            <span aria-hidden="true">{expanded ? '▾' : '▸'}</span>
-            {expanded ? 'Свернуть ответы' : 'Показать ответы'} ({replyCount})
+            <span aria-hidden="true">{expanded ? "▾" : "▸"}</span>
+            {expanded ? "Свернуть ответы" : "Показать ответы"} ({replyCount})
           </button>
         )}
       </article>
-      {report && <Report type="message" id={message.message_id} onClose={() => setReport(false)} />}
+      {report && (
+        <Report
+          type="message"
+          id={message.message_id}
+          onClose={() => setReport(false)}
+        />
+      )}
     </>
   );
 }
 function TopicPage() {
   const { id } = useParams(),
     { user } = useContext(Auth),
+    { categories } = useContext(Catalog),
     toast = useContext(Toast),
     nav = useNavigate(),
     [params, setParams] = useSearchParams(),
@@ -1892,11 +2309,10 @@ function TopicPage() {
     [expandedMessages, setExpandedMessages] = useState<Set<number>>(new Set()),
     [busy, setBusy] = useState(false);
   const composer = useRef<HTMLDivElement>(null),
-    target = params.get('message');
-  const { data, error, loading } = useLoad<Thread & { initial_message_id: number }>(
-    `/topics/${id}?page=${params.get('page') || 1}`,
-    rev,
-  );
+    target = params.get("message");
+  const { data, error, loading } = useLoad<
+    Thread & { initial_message_id: number }
+  >(`/topics/${id}?page=${params.get("page") || 1}`, rev);
   const refresh = useCallback(() => setRev((v) => v + 1), []);
   useEffect(() => {
     setExpandedMessages(new Set());
@@ -1910,7 +2326,8 @@ function TopicPage() {
       ancestors.push(parent);
       parent = messages.get(parent)?.parent_message_id;
     }
-    if (ancestors.length) setExpandedMessages((previous) => new Set([...previous, ...ancestors]));
+    if (ancestors.length)
+      setExpandedMessages((previous) => new Set([...previous, ...ancestors]));
   }, [data, target]);
   useEffect(() => {
     let current = true;
@@ -1921,7 +2338,7 @@ function TopicPage() {
           setParams(
             (p) => {
               const n = new URLSearchParams(p);
-              n.set('page', String(d.page));
+              n.set("page", String(d.page));
               return n;
             },
             { replace: true },
@@ -1937,8 +2354,8 @@ function TopicPage() {
       const t = setTimeout(
         () =>
           document
-            .getElementById('message-' + target)
-            ?.scrollIntoView({ behavior: 'smooth', block: 'center' }),
+            .getElementById("message-" + target)
+            ?.scrollIntoView({ behavior: "smooth", block: "center" }),
         100,
       );
       return () => clearTimeout(t);
@@ -1959,7 +2376,7 @@ function TopicPage() {
   if (error) return <ErrorBox error={error} />;
   if (!data) return null;
   const topic = data.topic,
-    closed = topic.status === 'closed';
+    closed = topic.status === "closed";
   const byParent = new Map<number | null, Message[]>();
   for (const m of data.messages) {
     const a = byParent.get(m.parent_message_id) || [];
@@ -1998,14 +2415,22 @@ function TopicPage() {
           onReply={(m) => {
             setReply(m);
             setTimeout(
-              () => composer.current?.scrollIntoView({ behavior: 'smooth', block: 'center' }),
+              () =>
+                composer.current?.scrollIntoView({
+                  behavior: "smooth",
+                  block: "center",
+                }),
               30,
             );
           }}
         />
         {countReplies(m.message_id) > 0 && (
-          <div id={'replies-' + m.message_id} hidden={!expandedMessages.has(m.message_id)}>
-            {expandedMessages.has(m.message_id) && tree(m.message_id, depth + 1)}
+          <div
+            id={"replies-" + m.message_id}
+            hidden={!expandedMessages.has(m.message_id)}
+          >
+            {expandedMessages.has(m.message_id) &&
+              tree(m.message_id, depth + 1)}
           </div>
         )}
       </React.Fragment>
@@ -2014,88 +2439,210 @@ function TopicPage() {
   return (
     <>
       <div className="sr-only">
-        <Link to="/forum">Форум</Link> /{' '}
-        <Link to={`/category/${topic.category_ref.category_id}`}>{topic.category_ref.name}</Link> /
-        Тема
+        <Link to="/forum">Форум</Link> /{" "}
+        <Link to={`/category/${topic.category_ref.category_id}`}>
+          {topic.category_ref.name}
+        </Link>{" "}
+        / Тема
       </div>
       <section className="topic-header">
         <h1>{topic.title}</h1>
         <div className="topic-controls">
-          <button
-            disabled={busy}
-            className={data.bookmarked ? 'primary' : 'secondary'}
-            aria-pressed={data.bookmarked}
-            onClick={() =>
-              action(() => api(`/topics/${id}/bookmark`, json('PUT', { active: !data.bookmarked })))
-            }
-          >
-            <Icon name="bookmark" />{' '}
-            <span className="sr-only">{data.bookmarked ? 'В закладках' : 'В закладки'}</span>
-          </button>
-          <button
-            disabled={busy}
-            className={data.subscribed ? 'primary' : 'secondary'}
-            aria-pressed={data.subscribed}
-            onClick={() =>
-              action(() =>
-                api(`/topics/${id}/subscription`, json('PUT', { active: !data.subscribed })),
-              )
-            }
-          >
-            <Icon name="bell" />{' '}
-            <span className="sr-only">
-              {data.subscribed ? 'Вы следите за темой' : 'Следить за темой'}
-            </span>
-          </button>
-          <details
-            className="message-menu"
-            onClick={(e) => {
-              if ((e.target as Element).closest('button')) e.currentTarget.open = false;
-            }}
-          >
-            <summary>
-              ⋯ <span className="sr-only">Действия с темой</span>
-            </summary>
-            <div>
-              {topic.author_id === user?.user_id && (
-                <>
-                  <button
-                    onClick={() => {
-                      const title = prompt('Новое название темы', topic.title);
-                      if (title) action(() => api(`/topics/${id}`, json('PATCH', { title })));
-                    }}
-                  >
-                    Изменить заголовок
-                  </button>
-                  <button
-                    className="danger-text"
-                    disabled={busy}
-                    onClick={() => {
-                      if (
-                        confirm('Удалить тему вместе со всеми сообщениями из публичного доступа?')
-                      )
-                        action(async () => {
-                          await api(`/topics/${id}`, json('DELETE'));
-                          nav('/');
-                        });
-                    }}
-                  >
-                    Удалить тему
-                  </button>
-                </>
-              )}
-              {topic.author_id !== user?.user_id && (
-                <button onClick={() => setReport(true)}>Пожаловаться</button>
-              )}
-            </div>
-          </details>
+          {user && (
+            <>
+              <button
+                disabled={busy}
+                className={data.bookmarked ? "primary" : "secondary"}
+                aria-pressed={data.bookmarked}
+                onClick={() =>
+                  action(() =>
+                    api(
+                      `/topics/${id}/bookmark`,
+                      json("PUT", { active: !data.bookmarked }),
+                    ),
+                  )
+                }
+              >
+                <Icon name="bookmark" />{" "}
+                <span className="sr-only">
+                  {data.bookmarked ? "В закладках" : "В закладки"}
+                </span>
+              </button>
+              <button
+                disabled={busy}
+                className={data.subscribed ? "primary" : "secondary"}
+                aria-pressed={data.subscribed}
+                onClick={() =>
+                  action(() =>
+                    api(
+                      `/topics/${id}/subscription`,
+                      json("PUT", { active: !data.subscribed }),
+                    ),
+                  )
+                }
+              >
+                <Icon name="bell" />{" "}
+                <span className="sr-only">
+                  {data.subscribed ? "Вы следите за темой" : "Следить за темой"}
+                </span>
+              </button>
+              <details
+                className="message-menu"
+                onClick={(e) => {
+                  if ((e.target as Element).closest("button"))
+                    e.currentTarget.open = false;
+                }}
+              >
+                <summary>
+                  ⋯ <span className="sr-only">Действия с темой</span>
+                </summary>
+                <div>
+                  {topic.author_id === user?.user_id && (
+                    <>
+                      <button
+                        onClick={() => {
+                          const title = prompt(
+                            "Новое название темы",
+                            topic.title,
+                          );
+                          if (title)
+                            action(() =>
+                              api(`/topics/${id}`, json("PATCH", { title })),
+                            );
+                        }}
+                      >
+                        Изменить заголовок
+                      </button>
+                      <button
+                        className="danger-text"
+                        disabled={busy}
+                        onClick={() => {
+                          if (
+                            confirm(
+                              "Удалить тему вместе со всеми сообщениями из публичного доступа?",
+                            )
+                          )
+                            action(async () => {
+                              await api(`/topics/${id}`, json("DELETE"));
+                              nav("/");
+                            });
+                        }}
+                      >
+                        Удалить тему
+                      </button>
+                    </>
+                  )}
+                  {user && topic.author_id !== user.user_id && (
+                    <button onClick={() => setReport(true)}>
+                      Пожаловаться
+                    </button>
+                  )}
+                </div>
+              </details>
+            </>
+          )}
+          {["moderator", "admin"].includes(user?.role_ref?.name || "") && (
+            <details className="message-menu staff-topic-menu">
+              <summary>Управление</summary>
+              <div>
+                <button
+                  disabled={busy}
+                  onClick={() =>
+                    action(() =>
+                      api(
+                        `/mod/topics/${id}/pin`,
+                        json("PATCH", { pinned: !topic.is_pinned }),
+                      ),
+                    )
+                  }
+                >
+                  {topic.is_pinned ? "Открепить" : "Закрепить"}
+                </button>
+                <button
+                  disabled={busy}
+                  onClick={() =>
+                    action(() =>
+                      api(
+                        `/mod/topics/${id}/status`,
+                        json("PATCH", { status: closed ? "open" : "closed" }),
+                      ),
+                    )
+                  }
+                >
+                  {closed ? "Открыть тему" : "Закрыть тему"}
+                </button>
+                <button
+                  disabled={busy}
+                  onClick={() => {
+                    const category_id = Number(
+                      prompt(
+                        "ID новой категории",
+                        String(topic.category_ref.category_id),
+                      ),
+                    );
+                    if (
+                      category_id &&
+                      categories.some((c) => c.category_id === category_id)
+                    )
+                      action(() =>
+                        api(
+                          `/mod/topics/${id}/category`,
+                          json("PATCH", { category_id }),
+                        ),
+                      );
+                  }}
+                >
+                  {"Переместить категорию"}
+                </button>
+                <button
+                  disabled={busy}
+                  onClick={() =>
+                    action(() =>
+                      api(
+                        `/mod/topics/${id}/status`,
+                        json("PATCH", {
+                          status: topic.status === "hidden" ? "open" : "hidden",
+                          reason: "Изменено модератором",
+                        }),
+                      ),
+                    )
+                  }
+                >
+                  {topic.status === "hidden"
+                    ? "Восстановить тему"
+                    : "Скрыть тему"}
+                </button>
+                <button
+                  className="danger-text"
+                  disabled={busy}
+                  onClick={() => {
+                    if (confirm("Удалить тему из публичного доступа?"))
+                      action(async () => {
+                        await api(
+                          `/mod/topics/${id}/status`,
+                          json("PATCH", {
+                            status: "deleted",
+                            reason: "Удалено модератором",
+                          }),
+                        );
+                        nav("/forum");
+                      });
+                  }}
+                >
+                  Удалить тему
+                </button>
+              </div>
+            </details>
+          )}
         </div>
       </section>
       <div className="topic-layout">
         <div>
           <div className="thread-label">
             <h2>Обсуждение</h2>
-            <span className="muted">Сообщений: {topic._count.message_topic_id_links}</span>
+            <span className="muted">
+              Сообщений: {topic._count.message_topic_id_links}
+            </span>
           </div>
           <section className="message-list" aria-label="Сообщения темы">
             {tree(null)}
@@ -2105,24 +2652,27 @@ function TopicPage() {
             label="Страницы ответов"
             onChange={(page) => {
               const p = new URLSearchParams();
-              p.set('page', String(page));
+              p.set("page", String(page));
               setParams(p);
-              window.scrollTo({ top: 0, behavior: 'smooth' });
+              window.scrollTo({ top: 0, behavior: "smooth" });
             }}
           />
           {closed ? (
-            <div className="panel padded muted">Тема закрыта для новых сообщений.</div>
-          ) : (
+            <div className="panel padded muted">
+              Тема закрыта для новых сообщений.
+            </div>
+          ) : user ? (
             <section ref={composer} className="panel padded composer">
               <h2>
                 {reply
-                  ? 'Ответ игроку ' + reply.author_ref?.username
-                  : 'Присоединиться к обсуждению'}
+                  ? "Ответ игроку " + reply.author_ref?.username
+                  : "Присоединиться к обсуждению"}
               </h2>
               {reply && (
                 <div className="reply-banner">
                   <span>
-                    <Icon name="reply" /> Сообщение #{reply.message_id}: {reply.body.slice(0, 120)}
+                    <Icon name="reply" /> Сообщение #{reply.message_id}:{" "}
+                    {reply.body.slice(0, 120)}
                   </span>
                   <button
                     className="icon"
@@ -2138,7 +2688,7 @@ function TopicPage() {
                 onSubmit={async (body, upload_ids) => {
                   const m = await api<{ message_id: number }>(
                     `/topics/${id}/messages`,
-                    json('POST', {
+                    json("POST", {
                       body,
                       upload_ids,
                       parent_message_id: reply?.message_id ?? null,
@@ -2148,10 +2698,20 @@ function TopicPage() {
                   const located = await api<{ page: number }>(
                     `/topics/${id}/locate/${m.message_id}`,
                   );
-                  setParams({ page: String(located.page), message: String(m.message_id) });
+                  setParams({
+                    page: String(located.page),
+                    message: String(m.message_id),
+                  });
                   refresh();
                 }}
               />
+            </section>
+          ) : (
+            <section className="panel padded composer">
+              <p>Чтобы ответить или пожаловаться, войдите в аккаунт.</p>
+              <Link className="primary" to="/auth">
+                Войти
+              </Link>
             </section>
           )}
         </div>
@@ -2159,29 +2719,42 @@ function TopicPage() {
           <h2>Об обсуждении</h2>
           <p>
             <Icon name="cube" />
-            <Link to={'/category/' + topic.category_ref.category_id}>
+            <Link to={"/category/" + topic.category_ref.category_id}>
               {topic.category_ref.name}
             </Link>
           </p>
           <p>
             <Icon name="user" />
-            <Link to={'/users/' + topic.author_id}>{topic.author_ref.username}</Link>
+            <Link to={"/users/" + topic.author_id}>
+              {topic.author_ref.username}
+            </Link>
           </p>
           <p>
             <Icon name="chat" />
-            {topic._count.message_topic_id_links}{' '}
-            {noun(topic._count.message_topic_id_links, 'сообщение', 'сообщения', 'сообщений')}
+            {topic._count.message_topic_id_links}{" "}
+            {noun(
+              topic._count.message_topic_id_links,
+              "сообщение",
+              "сообщения",
+              "сообщений",
+            )}
           </p>
           <p className="muted">
             {topic.edition}
-            {topic.game_version ? ' · ' + topic.game_version : ''}
+            {topic.game_version ? " · " + topic.game_version : ""}
           </p>
-          <Link className="text-button" to="/new">
-            Создать тему →
+          <Link className="text-button" to={user ? "/new" : "/auth"}>
+            {user ? "Создать тему →" : "Войти, чтобы создать тему →"}
           </Link>
         </aside>
       </div>
-      {report && <Report type="topic" id={topic.topic_id} onClose={() => setReport(false)} />}
+      {report && (
+        <Report
+          type="topic"
+          id={topic.topic_id}
+          onClose={() => setReport(false)}
+        />
+      )}
     </>
   );
 }
@@ -2191,13 +2764,19 @@ function Profile({ self = false }: { self?: boolean }) {
     toast = useContext(Toast),
     [rev, setRev] = useState(0),
     [profileParams, setProfileParams] = useSearchParams(),
-    { data, error, loading } = useLoad<User>(self ? '/me' : '/users/' + id, rev),
+    { data, error, loading } = useLoad<User>(
+      self ? "/me" : "/users/" + id,
+      rev,
+    ),
     [editing, setEditing] = useState(false),
     [report, setReport] = useState(false),
     authored = useLoad<List<Topic>>(
       data
-        ? '/topics?author=' + data.user_id + '&page=' + (profileParams.get('page') || '1')
-        : '/topics?',
+        ? "/topics?author=" +
+            data.user_id +
+            "&page=" +
+            (profileParams.get("page") || "1")
+        : "/topics?",
     );
   if (loading) return <Loading />;
   if (error) return <ErrorBox error={error} />;
@@ -2206,14 +2785,16 @@ function Profile({ self = false }: { self?: boolean }) {
   return (
     <>
       <div className="page-heading">
-        <h1>{mine ? 'Мой профиль' : 'Профиль игрока'}</h1>
+        <h1>{mine ? "Мой профиль" : "Профиль игрока"}</h1>
       </div>
       <section className="panel profile-card">
         <Avatar user={data} size="large" />
         <div>
           <p className="eyebrow">ИГРОК СООБЩЕСТВА</p>
           <h1>{data.username}</h1>
-          <p className="muted">На форуме с {data.registered_at ? date(data.registered_at) : '—'}</p>
+          <p className="muted">
+            На форуме с {data.registered_at ? date(data.registered_at) : "—"}
+          </p>
         </div>
         {mine ? (
           <button className="secondary" onClick={() => setEditing(true)}>
@@ -2225,7 +2806,9 @@ function Profile({ self = false }: { self?: boolean }) {
           </button>
         )}
       </section>
-      <p className="profile-bio">{data.bio || 'Игрок пока ничего не рассказал о себе.'}</p>
+      <p className="profile-bio">
+        {data.bio || "Игрок пока ничего не рассказал о себе."}
+      </p>
       <div className="tabs profile-tabs">
         <button className="selected">
           <Icon name="chat" /> Темы игрока
@@ -2246,13 +2829,18 @@ function Profile({ self = false }: { self?: boolean }) {
         {authored.loading ? (
           <Loading />
         ) : authored.data?.items.length ? (
-          authored.data.items.map((t) => <TopicRow key={t.topic_id} topic={t} />)
+          authored.data.items.map((t) => (
+            <TopicRow key={t.topic_id} topic={t} />
+          ))
         ) : (
           <Empty>Игрок ещё не создал ни одной темы.</Empty>
         )}
       </section>
       {authored.data && (
-        <Pages {...authored.data} onChange={(page) => setProfileParams({ page: String(page) })} />
+        <Pages
+          {...authored.data}
+          onChange={(page) => setProfileParams({ page: String(page) })}
+        />
       )}
       {editing && (
         <EditProfile
@@ -2262,11 +2850,17 @@ function Profile({ self = false }: { self?: boolean }) {
             setUser(updated);
             setEditing(false);
             setRev((v) => v + 1);
-            toast('Профиль обновлён');
+            toast("Профиль обновлён");
           }}
         />
       )}
-      {report && <Report type="user" id={data.user_id} onClose={() => setReport(false)} />}
+      {report && (
+        <Report
+          type="user"
+          id={data.user_id}
+          onClose={() => setReport(false)}
+        />
+      )}
     </>
   );
 }
@@ -2282,7 +2876,7 @@ function EditProfile({
   onSave: (u: User) => void;
 }) {
   const [username, setUsername] = useState(user.username),
-    [bio, setBio] = useState(user.bio || ''),
+    [bio, setBio] = useState(user.bio || ""),
     [avatar, setAvatar] = useState<string | null | undefined>(),
     [preview, setPreview] = useState(user.avatar_url),
     [cropFile, setCropFile] = useState<File | null>(null),
@@ -2290,7 +2884,7 @@ function EditProfile({
     [cropZoom, setCropZoom] = useState(1),
     [cropX, setCropX] = useState(50),
     [cropY, setCropY] = useState(50),
-    [error, setError] = useState(''),
+    [error, setError] = useState(""),
     [busy, setBusy] = useState(false),
     [uploading, setUploading] = useState(false);
   const cropPreview = useRef<HTMLImageElement>(null);
@@ -2302,9 +2896,10 @@ function EditProfile({
   );
   function chooseAvatar(file?: File) {
     if (!file) return;
-    setError('');
-    if (file.size > 10 * 1024 * 1024) return setError('Максимум 10 МБ');
-    if (!file.type.startsWith('image/')) return setError('Выберите изображение');
+    setError("");
+    if (file.size > 10 * 1024 * 1024) return setError("Максимум 10 МБ");
+    if (!file.type.startsWith("image/"))
+      return setError("Выберите изображение");
     if (cropUrl) URL.revokeObjectURL(cropUrl);
     const url = URL.createObjectURL(file);
     setCropFile(file);
@@ -2316,21 +2911,24 @@ function EditProfile({
   }
   async function croppedAvatar() {
     const source = cropPreview.current;
-    if (!source) throw new Error('Выберите изображение');
+    if (!source) throw new Error("Выберите изображение");
     if (!source.complete || !source.naturalWidth) {
       try {
         await source.decode();
       } catch {
-        throw new Error('Не удалось прочитать изображение');
+        throw new Error("Не удалось прочитать изображение");
       }
     }
     const size = 512;
-    const canvas = document.createElement('canvas');
+    const canvas = document.createElement("canvas");
     canvas.width = size;
     canvas.height = size;
-    const ctx = canvas.getContext('2d');
-    if (!ctx) throw new Error('Не удалось подготовить миниатюру');
-    const base = Math.max(size / source.naturalWidth, size / source.naturalHeight);
+    const ctx = canvas.getContext("2d");
+    if (!ctx) throw new Error("Не удалось подготовить миниатюру");
+    const base = Math.max(
+      size / source.naturalWidth,
+      size / source.naturalHeight,
+    );
     const scale = base * cropZoom;
     const width = source.naturalWidth * scale;
     const height = source.naturalHeight * scale;
@@ -2339,24 +2937,27 @@ function EditProfile({
     ctx.drawImage(source, left, top, width, height);
     const blob = await new Promise<Blob>((resolve, reject) =>
       canvas.toBlob(
-        (value) => (value ? resolve(value) : reject(new Error('Не удалось создать миниатюру'))),
-        'image/webp',
+        (value) =>
+          value
+            ? resolve(value)
+            : reject(new Error("Не удалось создать миниатюру")),
+        "image/webp",
         0.9,
       ),
     );
-    return new File([blob], 'avatar.webp', { type: 'image/webp' });
+    return new File([blob], "avatar.webp", { type: "image/webp" });
   }
   async function uploadAvatar() {
     const f = new FormData();
-    f.append('file', await croppedAvatar());
-    const result = await api<Upload>('/uploads', { method: 'POST', body: f });
+    f.append("file", await croppedAvatar());
+    const result = await api<Upload>("/uploads", { method: "POST", body: f });
     return result;
   }
   async function save(e: React.FormEvent) {
     e.preventDefault();
     setBusy(true);
     setUploading(!!cropFile);
-    setError('');
+    setError("");
     try {
       let avatarId = avatar;
       if (cropFile) {
@@ -2365,7 +2966,12 @@ function EditProfile({
         setAvatar(result.upload_id);
         setPreview(result.url);
       }
-      onSave(await api<User>('/me', json('PATCH', { username, bio, avatar_upload_id: avatarId })));
+      onSave(
+        await api<User>(
+          "/me",
+          json("PATCH", { username, bio, avatar_upload_id: avatarId }),
+        ),
+      );
     } catch (e) {
       setError((e as Error).message);
     } finally {
@@ -2378,7 +2984,10 @@ function EditProfile({
       <ErrorBox error={error} />
       <div className="avatar-editor">
         {cropUrl ? (
-          <div className="avatar-crop-preview" aria-label="Предпросмотр миниатюры">
+          <div
+            className="avatar-crop-preview"
+            aria-label="Предпросмотр миниатюры"
+          >
             <img
               ref={cropPreview}
               src={cropUrl}
@@ -2450,7 +3059,9 @@ function EditProfile({
               onChange={(e) => setCropY(Number(e.target.value))}
             />
           </label>
-          <p className="muted">Кадрирование применится при сохранении профиля.</p>
+          <p className="muted">
+            Кадрирование применится при сохранении профиля.
+          </p>
         </fieldset>
       )}
       <label>
@@ -2474,7 +3085,7 @@ function EditProfile({
         />
       </label>
       <button disabled={busy || uploading} className="primary">
-        {busy || uploading ? 'Подождите…' : 'Сохранить изменения'}
+        {busy || uploading ? "Подождите…" : "Сохранить изменения"}
       </button>
     </form>
   );
@@ -2488,7 +3099,7 @@ function EditProfile({
 }
 function Help() {
   const { categories } = useContext(Catalog);
-  const help = categories.find((c) => c.name === 'Помощь игрокам');
+  const help = categories.find((c) => c.name === "Помощь игрокам");
   return (
     <>
       <div className="page-heading">
@@ -2500,44 +3111,53 @@ function Help() {
       <section className="panel padded help-page">
         <h2>Как пользоваться форумом</h2>
         <p>
-          Выберите категорию и создайте тему с понятным заголовком. Укажите издание и версию
-          Minecraft — так другим игрокам будет проще вам помочь.
+          Выберите категорию и создайте тему с понятным заголовком. Укажите
+          издание и версию Minecraft — так другим игрокам будет проще вам
+          помочь.
         </p>
         <p>
-          Кнопка «Ответить» создаёт ответ на конкретное сообщение. Вложенность ограничена 20
-          уровнями. В редакторе доступны Markdown, списки, ссылки и блоки кода.
+          Кнопка «Ответить» создаёт ответ на конкретное сообщение. Вложенность
+          ограничена 20 уровнями. В редакторе доступны Markdown, списки, ссылки
+          и блоки кода.
         </p>
         <h2>Ваши материалы</h2>
         <p>
-          Вы можете изменять и удалять собственные сообщения в открытой теме. Ответы других игроков
-          сохраняются: вместо удалённого сообщения показывается отметка. Первое сообщение можно
-          удалить только вместе со всей темой. Собственную тему можно удалить независимо от наличия
+          Вы можете изменять и удалять собственные сообщения в открытой теме.
+          Ответы других игроков сохраняются: вместо удалённого сообщения
+          показывается отметка. Первое сообщение можно удалить только вместе со
+          всей темой. Собственную тему можно удалить независимо от наличия
           ответов; она станет недоступной для остальных игроков.
         </p>
         <h2>Файлы и изображения</h2>
         <p>
-          До 5 вложений к сообщению, размер каждого — не более 10 МБ. Разрешены PNG, JPEG, GIF,
-          WebP, PDF, ZIP и TXT в UTF-8. SVG, HTML и исполняемые файлы не принимаются. Архивы и
-          документы скачиваются, а не выполняются на сайте.
+          До 5 вложений к сообщению, размер каждого — не более 10 МБ. Разрешены
+          PNG, JPEG, GIF, WebP, PDF, ZIP и TXT в UTF-8. SVG, HTML и исполняемые
+          файлы не принимаются. Архивы и документы скачиваются, а не выполняются
+          на сайте.
         </p>
         <h2>Уведомления и жалобы</h2>
         <p>
-          Подпишитесь на тему, чтобы получать уведомления о новых сообщениях. Ответы на ваши
-          сообщения также создают уведомления. Закладки позволяют сохранить тему без подписки.
+          Подпишитесь на тему, чтобы получать уведомления о новых сообщениях.
+          Ответы на ваши сообщения также создают уведомления. Закладки позволяют
+          сохранить тему без подписки.
         </p>
         <p>
-          Пожаловаться можно на тему, сообщение или игрока. В этой версии жалобы только сохраняются;
-          интерфейса их рассмотрения и автоматической модерации нет.
+          Пожаловаться можно на тему, сообщение или игрока. Модераторы
+          рассматривают жалобы, скрывают и восстанавливают материалы, а
+          администраторы управляют ролями и словарём автопроверки.
         </p>
         <h2>Нужна помощь с игрой?</h2>
-        <p>Опишите проблему, версию игры и шаги, после которых она возникает.</p>
+        <p>
+          Опишите проблему, версию игры и шаги, после которых она возникает.
+        </p>
         {help && (
-          <Link className="secondary" to={'/category/' + help.category_id}>
+          <Link className="secondary" to={"/category/" + help.category_id}>
             Открыть раздел помощи →
           </Link>
         )}
         <p className="muted">
-          Техническая служба поддержки и восстановление пароля по email не входят в эту версию.
+          Техническая служба поддержки и восстановление пароля по email не
+          входят в эту версию.
         </p>
       </section>
     </>
@@ -2549,17 +3169,20 @@ function Notifications() {
     toast = useContext(Toast),
     nav = useNavigate(),
     { data, error, loading } = useLoad<List<Notice> & { unread: number }>(
-      '/notifications?' + params,
+      "/notifications?" + params,
       rev,
     ),
     [busy, setBusy] = useState(false);
   async function read(n: Notice) {
     try {
-      await api(`/notifications/${n.notification_id}/read`, json('PATCH'));
+      await api(`/notifications/${n.notification_id}/read`, json("PATCH"));
       setRev((v) => v + 1);
-      window.dispatchEvent(new Event('notifications-updated'));
+      window.dispatchEvent(new Event("notifications-updated"));
       if (n.topic_id)
-        nav(`/topics/${n.topic_id}` + (n.message_id ? '?message=' + n.message_id : ''));
+        nav(
+          `/topics/${n.topic_id}` +
+            (n.message_id ? "?message=" + n.message_id : ""),
+        );
     } catch (e) {
       toast((e as Error).message);
     }
@@ -2578,9 +3201,9 @@ function Notifications() {
           onClick={async () => {
             setBusy(true);
             try {
-              await api('/notifications/read-all', json('POST'));
+              await api("/notifications/read-all", json("POST"));
               setRev((v) => v + 1);
-              window.dispatchEvent(new Event('notifications-updated'));
+              window.dispatchEvent(new Event("notifications-updated"));
             } catch (e) {
               toast((e as Error).message);
             } finally {
@@ -2598,7 +3221,7 @@ function Notifications() {
         ) : data?.items.length ? (
           data.items.map((n) => (
             <button
-              className={'notice' + (!n.read_at ? ' unread' : '')}
+              className={"notice" + (!n.read_at ? " unread" : "")}
               key={n.notification_id}
               onClick={() => read(n)}
             >
@@ -2608,26 +3231,39 @@ function Notifications() {
               <span>
                 <b>
                   {n.topic_ref
-                    ? n.type === 'reply'
-                      ? 'Вам ответили'
-                      : 'Новое сообщение в подписке'
-                    : 'Тема больше недоступна'}
+                    ? n.type === "reply"
+                      ? "Вам ответили"
+                      : "Новое сообщение в подписке"
+                    : "Тема больше недоступна"}
                 </b>
-                <span>{n.topic_ref?.title || 'Уведомление о недоступном обсуждении'}</span>
+                <span>
+                  {n.topic_ref?.title || "Уведомление о недоступном обсуждении"}
+                </span>
                 <time>{date(n.created_at)}</time>
               </span>
-              {!n.read_at && <span className="unread-dot" aria-label="Не прочитано" />}
+              {!n.read_at && (
+                <span className="unread-dot" aria-label="Не прочитано" />
+              )}
             </button>
           ))
         ) : (
-          !error && <Empty>Новых событий пока нет. Подпишитесь на интересные темы.</Empty>
+          !error && (
+            <Empty>
+              Новых событий пока нет. Подпишитесь на интересные темы.
+            </Empty>
+          )
         )}
-        {data && <Pages {...data} onChange={(page) => setParams({ page: String(page) })} />}
+        {data && (
+          <Pages
+            {...data}
+            onChange={(page) => setParams({ page: String(page) })}
+          />
+        )}
       </section>
     </>
   );
 }
-createRoot(document.getElementById('root')!).render(
+createRoot(document.getElementById("root")!).render(
   <React.StrictMode>
     <App />
   </React.StrictMode>,

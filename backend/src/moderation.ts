@@ -1,1 +1,586 @@
-aW1wb3J0IHsgUm91dGVyIH0gZnJvbSAnZXhwcmVzcyc7CmltcG9ydCB7IHogfSBmcm9tICd6b2QnOwppbXBvcnQgeyBhdXRoLCBkYiwgaWQsIHBhZ2UsIGZhaWwsIHB1YmxpY1VzZXIsIHR5cGUgQXV0aFJlcXVlc3QgfSBmcm9tICcuL2NvcmUuanMnOwoKZXhwb3J0IGNvbnN0IHJvdXRlciA9IFJvdXRlcigpOwpyb3V0ZXIudXNlKGF1dGgpOwoKLy8g4pSA4pSAIFJvbGUgaGVscGVycyDilIDilIDilIDilIDilIDilIDilIDilIDilIDilIDilIDilIDilIDilIDilIDilIDilIDilIDilIDilIDilIDilIDilIDilIDilIDilIDilIDilIDilIDilIDilIDilIDilIDilIDilIDilIDilIDilIDilIDilIDilIDilIDilIDilIDilIDilIDilIDilIDilIDilIDilIDilIDilIDilIDilIDilIDilIDilIAKCmFzeW5jIGZ1bmN0aW9uIGdldFJvbGUocmVxOiB1bmtub3duKSB7CiAgY29uc3QgdWlkID0gKHJlcSBhcyBBdXRoUmVxdWVzdCkudWlkOwogIGNvbnN0IHVzZXIgPSBhd2FpdCBkYi51c2VyLmZpbmRVbmlxdWUoewogICAgd2hlcmU6IHsgdXNlcl9pZDogdWlkIH0sCiAgICBzZWxlY3Q6IHsgcm9sZV9yZWY6IHsgc2VsZWN0OiB7IG5hbWU6IHRydWUgfSB9IH0sCiAgfSk7CiAgcmV0dXJuIHVzZXI/LnJvbGVfcmVmPy5uYW1lID8/ICd1c2VyJzsKfQoKYXN5bmMgZnVuY3Rpb24gcmVxdWlyZU1vZChyZXE6IHVua25vd24pIHsKICBjb25zdCByb2xlID0gYXdhaXQgZ2V0Um9sZShyZXEpOwogIGlmICghWydtb2RlcmF0b3InLCAnYWRtaW4nXS5pbmNsdWRlcyhyb2xlKSkgZmFpbCg0MDMsICfQndC10LTQvtGB0YLQsNGC0L7Rh9C90L4g0L/RgNCw0LInKTsKfQoKYXN5bmMgZnVuY3Rpb24gcmVxdWlyZUFkbWluKHJlcTogdW5rbm93bikgewogIGNvbnN0IHJvbGUgPSBhd2FpdCBnZXRSb2xlKHJlcSk7CiAgaWYgKHJvbGUgIT09ICdhZG1pbicpIGZhaWwoNDAzLCAn0J3QtdC00L7RgdGC0LDRgtC+0YfQvdC+INC/0YDQsNCyJyk7Cn0KCi8vIOKUgOKUgCBBdXRvLW1vZGVyYXRpb24gaGVscGVyIChleHBvcnRlZCBmb3IgZm9ydW0udHMpIOKUgOKUgOKUgOKUgOKUgOKUgOKUgOKUgOKUgOKUgOKUgOKUgOKUgOKUgOKUgOKUgOKUgOKUgOKUgOKUgOKUgOKUgOKUgOKUgOKUgOKUgOKUgOKUgAoKZXhwb3J0IGFzeW5jIGZ1bmN0aW9uIGNoZWNrQmFubmVkV29yZHModGV4dDogc3RyaW5nKTogUHJvbWlzZTxzdHJpbmcgfCBudWxsPiB7CiAgY29uc3Qgd29yZHMgPSBhd2FpdCBkYi5iYW5uZWRXb3JkLmZpbmRNYW55KHsgc2VsZWN0OiB7IHdvcmQ6IHRydWUgfSB9KTsKICBjb25zdCBsb3dlciA9IHRleHQudG9Mb3dlckNhc2UoKTsKICBmb3IgKGNvbnN0IHsgd29yZCB9IG9mIHdvcmRzKSB7CiAgICBpZiAobG93ZXIuaW5jbHVkZXMod29yZC50b0xvd2VyQ2FzZSgpKSkgcmV0dXJuIHdvcmQ7CiAgfQogIHJldHVybiBudWxsOwp9CgovLyDilZDilZDilZDilZDilZDilZDilZDilZDilZDilZDilZDilZDilZDilZDilZDilZDilZDilZDilZDilZDilZDilZDilZDilZDilZDilZDilZDilZDilZDilZDilZDilZDilZDilZDilZDilZDilZDilZDilZDilZDilZDilZDilZDilZDilZDilZDilZDilZDilZDilZDilZDilZDilZDilZDilZDilZDilZDilZDilZDilZDilZDilZDilZDilZDilZDilZDilZDilZDilZDilZDilZDilZDilZDilZDilZDilZDilZAKLy8gTU9ERVJBVE9SIFJPVVRFUwovLyDilZDilZDilZDilZDilZDilZDilZDilZDilZDilZDilZDilZDilZDilZDilZDilZDilZDilZDilZDilZDilZDilZDilZDilZDilZDilZDilZDilZDilZDilZDilZDilZDilZDilZDilZDilZDilZDilZDilZDilZDilZDilZDilZDilZDilZDilZDilZDilZDilZDilZDilZDilZDilZDilZDilZDilZDilZDilZDilZDilZDilZDilZDilZDilZDilZDilZDilZDilZDilZDilZDilZDilZDilZDilZDilZDilZDilZAKCi8vIExpc3QgY29tcGxhaW50cwpyb3V0ZXIuZ2V0KCcvbW9kL2NvbXBsYWludHMnLCBhc3luYyAocmVxLCByZXMpID0+IHsKICBhd2FpdCByZXF1aXJlTW9kKHJlcSk7CiAgY29uc3QgcCA9IHBhZ2UocmVxLnF1ZXJ5LnBhZ2UpOwogIGNvbnN0IHN0YXR1c1ZhbCA9IHJlcS5xdWVyeS5zdGF0dXM7CiAgY29uc3Qgc3RhdHVzID0gc3RhdHVzVmFsCiAgICA/IHouZW51bShbJ3BlbmRpbmcnLCAncmV2aWV3ZWQnLCAncmVzb2x2ZWQnLCAncmVqZWN0ZWQnXSkucGFyc2Uoc3RhdHVzVmFsKQogICAgOiB1bmRlZmluZWQ7CiAgY29uc3Qgd2hlcmUgPSBzdGF0dXMgPyB7IHN0YXR1cyB9IDoge307CiAgY29uc3QgW2l0ZW1zLCB0b3RhbF0gPSBhd2FpdCBkYi4kdHJhbnNhY3Rpb24oWwogICAgZGIuY29tcGxhaW50LmZpbmRNYW55KHsKICAgICAgd2hlcmUsCiAgICAgIG9yZGVyQnk6IHsgY29tcGxhaW50X2lkOiAnZGVzYycgfSwKICAgICAgdGFrZTogMjAsCiAgICAgIHNraXA6IChwIC0gMSkgKiAyMCwKICAgICAgaW5jbHVkZTogewogICAgICAgIHJlcG9ydGVyX3JlZjogeyBzZWxlY3Q6IHsgdXNlcl9pZDogdHJ1ZSwgdXNlcm5hbWU6IHRydWUgfSB9LAogICAgICAgIHRhcmdldF90b3BpY19yZWY6IHsgc2VsZWN0OiB7IHRvcGljX2lkOiB0cnVlLCB0aXRsZTogdHJ1ZSwgc3RhdHVzOiB0cnVlIH0gfSwKICAgICAgICB0YXJnZXRfbWVzc2FnZV9yZWY6IHsgc2VsZWN0OiB7IG1lc3NhZ2VfaWQ6IHRydWUsIGJvZHk6IHRydWUsIHRvcGljX2lkOiB0cnVlIH0gfSwKICAgICAgICB0YXJnZXRfdXNlcl9yZWY6IHsgc2VsZWN0OiB7IHVzZXJfaWQ6IHRydWUsIHVzZXJuYW1lOiB0cnVlIH0gfSwKICAgICAgfSwKICAgIH0pLAogICAgZGIuY29tcGxhaW50LmNvdW50KHsgd2hlcmUgfSksCiAgXSk7CiAgcmVzLmpzb24oeyBpdGVtcywgdG90YWwsIHBhZ2U6IHAsIHBhZ2VTaXplOiAyMCB9KTsKfSk7CgovLyBSZXZpZXcgY29tcGxhaW50CnJvdXRlci5wYXRjaCgnL21vZC9jb21wbGFpbnRzLzppZCcsIGFzeW5jIChyZXEsIHJlcykgPT4gewogIGF3YWl0IHJlcXVpcmVNb2QocmVxKTsKICBjb25zdCBjb21wbGFpbnRfaWQgPSBpZChyZXEucGFyYW1zLmlkKTsKICBjb25zdCBzdGF0dXMgPSB6LmVudW0oWydyZXZpZXdlZCcsICdyZXNvbHZlZCcsICdyZWplY3RlZCddKS5wYXJzZShyZXEuYm9keS5zdGF0dXMpOwogIGNvbnN0IHVwZGF0ZWQgPSBhd2FpdCBkYi5jb21wbGFpbnQudXBkYXRlKHsgd2hlcmU6IHsgY29tcGxhaW50X2lkIH0sIGRhdGE6IHsgc3RhdHVzIH0gfSk7CiAgcmVzLmpzb24odXBkYXRlZCk7Cn0pOwoKLy8gVXBkYXRlIHRvcGljIHN0YXR1cwpyb3V0ZXIucGF0Y2goJy9tb2QvdG9waWNzLzppZC9zdGF0dXMnLCBhc3luYyAocmVxLCByZXMpID0+IHsKICBhd2FpdCByZXF1aXJlTW9kKHJlcSk7CiAgY29uc3QgdG9waWNfaWQgPSBpZChyZXEucGFyYW1zLmlkKTsKICBjb25zdCBzdGF0dXMgPSB6LmVudW0oWydvcGVuJywgJ2Nsb3NlZCcsICdwaW5uZWQnLCAnaGlkZGVuJywgJ2RlbGV0ZWQnXSkucGFyc2UocmVxLmJvZHkuc3RhdHVzKTsKICBjb25zdCByZWFzb24gPSB6LnN0cmluZygpLnRyaW0oKS5tYXgoNTAwKS5vcHRpb25hbCgpLnBhcnNlKHJlcS5ib2R5LnJlYXNvbik7CiAgY29uc3QgdG9waWMgPSBhd2FpdCBkYi50b3BpYy5maW5kVW5pcXVlKHsgd2hlcmU6IHsgdG9waWNfaWQgfSB9KTsKICBpZiAoIXRvcGljKSBmYWlsKDQwNCwgJ9Ci0LXQvNCwINC90LUg0L3QsNC50LTQtdC90LAnKTsKICBjb25zdCB1cGRhdGVkID0gYXdhaXQgZGIudG9waWMudXBkYXRlKHsgd2hlcmU6IHsgdG9waWNfaWQgfSwgZGF0YTogeyBzdGF0dXMgfSB9KTsKICBhd2FpdCBkYi5tb2RlcmF0aW9uRXZlbnQuY3JlYXRlKHsKICAgIGRhdGE6IHsKICAgICAgZXhlY3V0b3JfdHlwZTogJ3VzZXInLAogICAgICBleGVjdXRvcl91c2VyX2lkOiAocmVxIGFzIEF1dGhSZXF1ZXN0KS51aWQsCiAgICAgIHRvcGljX2lkLAogICAgICBhY3Rpb246IHN0YXR1cywKICAgICAgcmVhc29uOiByZWFzb24gPz8gbnVsbCwKICAgIH0sCiAgfSk7CiAgcmVzLmpzb24odXBkYXRlZCk7Cn0pOwoKLy8gTW92ZSB0b3BpYyB0byBhbm90aGVyIGNhdGVnb3J5CnJvdXRlci5wYXRjaCgnL21vZC90b3BpY3MvOmlkL2NhdGVnb3J5JywgYXN5bmMgKHJlcSwgcmVzKSA9PiB7CiAgYXdhaXQgcmVxdWlyZU1vZChyZXEpOwogIGNvbnN0IHRvcGljX2lkID0gaWQocmVxLnBhcmFtcy5pZCk7CiAgY29uc3QgY2F0ZWdvcnlfaWQgPSB6Lm51bWJlcigpLmludCgpLnBvc2l0aXZlKCkucGFyc2UocmVxLmJvZHkuY2F0ZWdvcnlfaWQpOwogIGNvbnN0IGNhdGVnb3J5ID0gYXdhaXQgZGIuY2F0ZWdvcnkuZmluZFVuaXF1ZSh7IHdoZXJlOiB7IGNhdGVnb3J5X2lkIH0gfSk7CiAgaWYgKCFjYXRlZ29yeSkgZmFpbCg0MDAsICfQmtCw0YLQtdCz0L7RgNC40Y8g0L3QtSDQvdCw0LnQtNC10L3QsCcpOwogIGNvbnN0IHVwZGF0ZWQgPSBhd2FpdCBkYi50b3BpYy51cGRhdGUoeyB3aGVyZTogeyB0b3BpY19pZCB9LCBkYXRhOiB7IGNhdGVnb3J5X2lkIH0gfSk7CiAgYXdhaXQgZGIubW9kZXJhdGlvbkV2ZW50LmNyZWF0ZSh7CiAgICBkYXRhOiB7CiAgICAgIGV4ZWN1dG9yX3R5cGU6ICd1c2VyJywKICAgICAgZXhlY3V0b3JfdXNlcl9pZDogKHJlcSBhcyBBdXRoUmVxdWVzdCkudWlkLAogICAgICB0b3BpY19pZCwKICAgICAgYWN0aW9uOiAnbW92ZV9jYXRlZ29yeScsCiAgICAgIHJlYXNvbjogYNCf0LXRgNC10LzQtdGJ0LXQvdCwINCyINC60LDRgtC10LPQvtGA0LjRjjogJHtjYXRlZ29yeS5uYW1lfWAsCiAgICB9LAogIH0pOwogIHJlcy5qc29uKHVwZGF0ZWQpOwp9KTsKCi8vIFVwZGF0ZSBtZXNzYWdlIHN0YXR1cwpyb3V0ZXIucGF0Y2goJy9tb2QvbWVzc2FnZXMvOmlkL3N0YXR1cycsIGFzeW5jIChyZXEsIHJlcykgPT4gewogIGF3YWl0IHJlcXVpcmVNb2QocmVxKTsKICBjb25zdCBtZXNzYWdlX2lkID0gaWQocmVxLnBhcmFtcy5pZCk7CiAgY29uc3Qgc3RhdHVzID0gei5lbnVtKFsndmlzaWJsZScsICdoaWRkZW4nXSkucGFyc2UocmVxLmJvZHkuc3RhdHVzKTsKICBjb25zdCByZWFzb24gPSB6LnN0cmluZygpLnRyaW0oKS5tYXgoNTAwKS5vcHRpb25hbCgpLnBhcnNlKHJlcS5ib2R5LnJlYXNvbik7CiAgY29uc3QgbXNnID0gYXdhaXQgZGIubWVzc2FnZS5maW5kVW5pcXVlKHsgd2hlcmU6IHsgbWVzc2FnZV9pZCB9IH0pOwogIGlmICghbXNnKSBmYWlsKDQwNCwgJ9Ch0L7QvtCx0YnQtdC90LjQtSDQvdC1INC90LDQudC00LXQvdC+Jyk7CiAgY29uc3QgdXBkYXRlZCA9IGF3YWl0IGRiLm1lc3NhZ2UudXBkYXRlKHsgd2hlcmU6IHsgbWVzc2FnZV9pZCB9LCBkYXRhOiB7IHN0YXR1cyB9IH0pOwogIGF3YWl0IGRiLm1vZGVyYXRpb25FdmVudC5jcmVhdGUoewogICAgZGF0YTogewogICAgICBleGVjdXRvcl90eXBlOiAndXNlcicsCiAgICAgIGV4ZWN1dG9yX3VzZXJfaWQ6IChyZXEgYXMgQXV0aFJlcXVlc3QpLnVpZCwKICAgICAgbWVzc2FnZV9pZCwKICAgICAgYWN0aW9uOiBzdGF0dXMgPT09ICdoaWRkZW4nID8gJ2hpZGVfbWVzc2FnZScgOiAncmVzdG9yZV9tZXNzYWdlJywKICAgICAgcmVhc29uOiByZWFzb24gPz8gbnVsbCwKICAgIH0sCiAgfSk7CiAgcmVzLmpzb24odXBkYXRlZCk7Cn0pOwoKLy8gTGlzdCBhbGwgdXNlcnMgKG1vZCthZG1pbikKcm91dGVyLmdldCgnL21vZC91c2VycycsIGFzeW5jIChyZXEsIHJlcykgPT4gewogIGF3YWl0IHJlcXVpcmVNb2QocmVxKTsKICBjb25zdCBwID0gcGFnZShyZXEucXVlcnkucGFnZSk7CiAgY29uc3QgcSA9IHJlcS5xdWVyeS5xID8gei5zdHJpbmcoKS50cmltKCkubWF4KDEwMCkucGFyc2UocmVxLnF1ZXJ5LnEpIDogJyc7CiAgY29uc3Qgc3RhdHVzRmlsdGVyID0gcmVxLnF1ZXJ5LnN0YXR1cwogICAgPyB6LmVudW0oWydhY3RpdmUnLCAnYmFubmVkJywgJ2RlbGV0ZWQnXSkucGFyc2UocmVxLnF1ZXJ5LnN0YXR1cykKICAgIDogdW5kZWZpbmVkOwogIGNvbnN0IHdoZXJlID0gewogICAgLi4uKHEgPyB7IHVzZXJuYW1lOiB7IGNvbnRhaW5zOiBxLCBtb2RlOiAnaW5zZW5zaXRpdmUnIGFzIGNvbnN0IH0gfSA6IHt9KSwKICAgIC4uLihzdGF0dXNGaWx0ZXIgPyB7IGFjY291bnRfc3RhdHVzOiBzdGF0dXNGaWx0ZXIgfSA6IHt9KSwKICB9OwogIGNvbnN0IFtpdGVtcywgdG90YWxdID0gYXdhaXQgZGIuJHRyYW5zYWN0aW9uKFsKICAgIGRiLnVzZXIuZmluZE1hbnkoewogICAgICB3aGVyZSwKICAgICAgb3JkZXJCeTogeyB1c2VyX2lkOiAnZGVzYycgfSwKICAgICAgdGFrZTogMjAsCiAgICAgIHNraXA6IChwIC0gMSkgKiAyMCwKICAgICAgc2VsZWN0OiB7IC4uLnB1YmxpY1VzZXIsIGFjY291bnRfc3RhdHVzOiB0cnVlIH0sCiAgICB9KSwKICAgIGRiLnVzZXIuY291bnQoeyB3aGVyZSB9KSwKICBdKTsKICByZXMuanNvbih7IGl0ZW1zLCB0b3RhbCwgcGFnZTogcCwgcGFnZVNpemU6IDIwIH0pOwp9KTsKCi8vIEJhbiB1c2VyCnJvdXRlci5wb3N0KCcvbW9kL3VzZXJzLzppZC9iYW4nLCBhc3luYyAocmVxLCByZXMpID0+IHsKICBhd2FpdCByZXF1aXJlTW9kKHJlcSk7CiAgY29uc3QgdGFyZ2V0X3VzZXJfaWQgPSBpZChyZXEucGFyYW1zLmlkKTsKICBpZiAodGFyZ2V0X3VzZXJfaWQgPT09IChyZXEgYXMgQXV0aFJlcXVlc3QpLnVpZCkgZmFpbCg0MDAsICfQndC10LvRjNC30Y8g0LfQsNCx0LvQvtC60LjRgNC+0LLQsNGC0Ywg0YHQsNC80L7Qs9C+INGB0LXQsdGPJyk7CiAgY29uc3QgeyByZWFzb24gfSA9IHoKICAgIC5vYmplY3QoeyByZWFzb246IHouc3RyaW5nKCkudHJpbSgpLm1pbigzKS5tYXgoNTAwKSB9KQogICAgLnBhcnNlKHJlcS5ib2R5KTsKICBjb25zdCB0YXJnZXQgPSBhd2FpdCBkYi51c2VyLmZpbmRVbmlxdWUoewogICAgd2hlcmU6IHsgdXNlcl9pZDogdGFyZ2V0X3VzZXJfaWQgfSwKICAgIHNlbGVjdDogeyByb2xlX3JlZjogeyBzZWxlY3Q6IHsgbmFtZTogdHJ1ZSB9IH0sIGFjY291bnRfc3RhdHVzOiB0cnVlIH0sCiAgfSk7CiAgaWYgKCF0YXJnZXQpIGZhaWwoNDA0LCAn0J/QvtC70YzQt9C+0LLQsNGC0LXQu9GMINC90LUg0L3QsNC50LTQtdC9Jyk7CiAgaWYgKHRhcmdldC5yb2xlX3JlZj8ubmFtZSA9PT0gJ2FkbWluJykgZmFpbCg0MDMsICfQndC10LvRjNC30Y8g0LfQsNCx0LvQvtC60LjRgNC+0LLQsNGC0Ywg0LDQtNC80LjQvdC40YHRgtGA0LDRgtC+0YDQsCcpOwogIGF3YWl0IGRiLiR0cmFuc2FjdGlvbihbCiAgICBkYi51c2VyLnVwZGF0ZSh7IHdoZXJlOiB7IHVzZXJfaWQ6IHRhcmdldF91c2VyX2lkIH0sIGRhdGE6IHsgYWNjb3VudF9zdGF0dXM6ICdiYW5uZWQnIH0gfSksCiAgICBkYi51c2VyU2Vzc2lvbi51cGRhdGVNYW55KHsKICAgICAgd2hlcmU6IHsgdXNlcl9pZDogdGFyZ2V0X3VzZXJfaWQsIGVuZGVkX2F0OiBudWxsIH0sCiAgICAgIGRhdGE6IHsgZW5kZWRfYXQ6IG5ldyBEYXRlKCkgfSwKICAgIH0pLAogICAgZGIubW9kZXJhdGlvbkV2ZW50LmNyZWF0ZSh7CiAgICAgIGRhdGE6IHsKICAgICAgICBleGVjdXRvcl90eXBlOiAndXNlcicsCiAgICAgICAgZXhlY3V0b3JfdXNlcl9pZDogKHJlcSBhcyBBdXRoUmVxdWVzdCkudWlkLAogICAgICAgIHRhcmdldF91c2VyX2lkLAogICAgICAgIGFjdGlvbjogJ2JhbicsCiAgICAgICAgcmVhc29uLAogICAgICB9LAogICAgfSksCiAgXSk7CiAgcmVzLmpzb24oeyBiYW5uZWQ6IHRydWUgfSk7Cn0pOwoKLy8gVW5iYW4gdXNlcgpyb3V0ZXIucG9zdCgnL21vZC91c2Vycy86aWQvdW5iYW4nLCBhc3luYyAocmVxLCByZXMpID0+IHsKICBhd2FpdCByZXF1aXJlTW9kKHJlcSk7CiAgY29uc3QgdGFyZ2V0X3VzZXJfaWQgPSBpZChyZXEucGFyYW1zLmlkKTsKICBhd2FpdCBkYi4kdHJhbnNhY3Rpb24oWwogICAgZGIudXNlci51cGRhdGUoeyB3aGVyZTogeyB1c2VyX2lkOiB0YXJnZXRfdXNlcl9pZCB9LCBkYXRhOiB7IGFjY291bnRfc3RhdHVzOiAnYWN0aXZlJyB9IH0pLAogICAgZGIubW9kZXJhdGlvbkV2ZW50LmNyZWF0ZSh7CiAgICAgIGRhdGE6IHsKICAgICAgICBleGVjdXRvcl90eXBlOiAndXNlcicsCiAgICAgICAgZXhlY3V0b3JfdXNlcl9pZDogKHJlcSBhcyBBdXRoUmVxdWVzdCkudWlkLAogICAgICAgIHRhcmdldF91c2VyX2lkLAogICAgICAgIGFjdGlvbjogJ3VuYmFuJywKICAgICAgICByZWFzb246IG51bGwsCiAgICAgIH0sCiAgICB9KSwKICBdKTsKICByZXMuanNvbih7IGJhbm5lZDogZmFsc2UgfSk7Cn0pOwoKLy8g4pWQ4pWQ4pWQ4pWQ4pWQ4pWQ4pWQ4pWQ4pWQ4pWQ4pWQ4pWQ4pWQ4pWQ4pWQ4pWQ4pWQ4pWQ4pWQ4pWQ4pWQ4pWQ4pWQ4pWQ4pWQ4pWQ4pWQ4pWQ4pWQ4pWQ4pWQ4pWQ4pWQ4pWQ4pWQ4pWQ4pWQ4pWQ4pWQ4pWQ4pWQ4pWQ4pWQ4pWQ4pWQ4pWQ4pWQ4pWQ4pWQ4pWQ4pWQ4pWQ4pWQ4pWQ4pWQ4pWQ4pWQ4pWQ4pWQ4pWQ4pWQ4pWQ4pWQ4pWQ4pWQ4pWQ4pWQ4pWQ4pWQ4pWQ4pWQ4pWQ4pWQ4pWQ4pWQ4pWQ4pWQCi8vIEFETUlOIFJPVVRFUwovLyDilZDilZDilZDilZDilZDilZDilZDilZDilZDilZDilZDilZDilZDilZDilZDilZDilZDilZDilZDilZDilZDilZDilZDilZDilZDilZDilZDilZDilZDilZDilZDilZDilZDilZDilZDilZDilZDilZDilZDilZDilZDilZDilZDilZDilZDilZDilZDilZDilZDilZDilZDilZDilZDilZDilZDilZDilZDilZDilZDilZDilZDilZDilZDilZDilZDilZDilZDilZDilZDilZDilZDilZDilZDilZDilZDilZDilZAKCi8vIFN0YXRzCnJvdXRlci5nZXQoJy9hZG1pbi9zdGF0cycsIGFzeW5jIChyZXEsIHJlcykgPT4gewogIGF3YWl0IHJlcXVpcmVBZG1pbihyZXEpOwogIGNvbnN0IFt1c2VycywgdG9waWNzLCBtZXNzYWdlcywgY29tcGxhaW50cywgYmFubmVkVXNlcnNdID0gYXdhaXQgZGIuJHRyYW5zYWN0aW9uKFsKICAgIGRiLnVzZXIuY291bnQoeyB3aGVyZTogeyBhY2NvdW50X3N0YXR1czogJ2FjdGl2ZScgfSB9KSwKICAgIGRiLnRvcGljLmNvdW50KHsgd2hlcmU6IHsgc3RhdHVzOiB7IG5vdEluOiBbJ2RlbGV0ZWQnXSB9IH0gfSksCiAgICBkYi5tZXNzYWdlLmNvdW50KHsgd2hlcmU6IHsgc3RhdHVzOiAndmlzaWJsZScgfSB9KSwKICAgIGRiLmNvbXBsYWludC5jb3VudCh7IHdoZXJlOiB7IHN0YXR1czogJ3BlbmRpbmcnIH0gfSksCiAgICBkYi51c2VyLmNvdW50KHsgd2hlcmU6IHsgYWNjb3VudF9zdGF0dXM6ICdiYW5uZWQnIH0gfSksCiAgXSk7CiAgcmVzLmpzb24oeyB1c2VycywgdG9waWNzLCBtZXNzYWdlcywgY29tcGxhaW50cywgYmFubmVkVXNlcnMgfSk7Cn0pOwoKLy8gUmVnaXN0cmF0aW9ucyBwZXIgZGF5IChjdXJyZW50IG1vbnRoKSDigJQgdXNlZCBmb3Igb25saW5lL2FjdGl2aXR5IGdyYXBoCnJvdXRlci5nZXQoJy9hZG1pbi9vbmxpbmUnLCBhc3luYyAocmVxLCByZXMpID0+IHsKICBhd2FpdCByZXF1aXJlQWRtaW4ocmVxKTsKICBjb25zdCBub3cgPSBuZXcgRGF0ZSgpOwogIGNvbnN0IHN0YXJ0ID0gbmV3IERhdGUobm93LmdldEZ1bGxZZWFyKCksIG5vdy5nZXRNb250aCgpLCAxKTsKICBjb25zdCByb3dzID0gYXdhaXQgZGIuJHF1ZXJ5UmF3PHsgZGF5OiBEYXRlOyBjb3VudDogYmlnaW50IH1bXT5gCiAgICBTRUxFQ1QgREFURShyZWdpc3RlcmVkX2F0KSBhcyBkYXksIENPVU5UKCopOjppbnQgYXMgY291bnQKICAgIEZST00gZm9ydW1fc2NoZW1hLnVzZXJzCiAgICBXSEVSRSByZWdpc3RlcmVkX2F0ID49ICR7c3RhcnR9CiAgICBHUk9VUCBCWSBEQVRFKHJlZ2lzdGVyZWRfYXQpCiAgICBPUkRFUiBCWSBkYXkKICBgOwogIHJlcy5qc29uKHJvd3MubWFwKChyKSA9PiAoeyBkYXk6IHIuZGF5LnRvSVNPU3RyaW5nKCkuc2xpY2UoMCwgMTApLCBjb3VudDogTnVtYmVyKHIuY291bnQpIH0pKSk7Cn0pOwoKLy8gQXNzaWduIHJvbGUgdG8gdXNlcgpyb3V0ZXIucGF0Y2goJy9hZG1pbi91c2Vycy86aWQvcm9sZScsIGFzeW5jIChyZXEsIHJlcykgPT4gewogIGF3YWl0IHJlcXVpcmVBZG1pbihyZXEpOwogIGNvbnN0IHRhcmdldF91c2VyX2lkID0gaWQocmVxLnBhcmFtcy5pZCk7CiAgY29uc3Qgcm9sZU5hbWUgPSB6LmVudW0oWyd1c2VyJywgJ21vZGVyYXRvcicsICdhZG1pbiddKS5wYXJzZShyZXEuYm9keS5yb2xlKTsKICBjb25zdCBkZXNjcmlwdGlvbnM6IFJlY29yZDxzdHJpbmcsIHN0cmluZz4gPSB7CiAgICB1c2VyOiAn0JfQsNGA0LXQs9C40YHRgtGA0LjRgNC+0LLQsNC90L3Ri9C5INC/0L7Qu9GM0LfQvtCy0LDRgtC10LvRjCcsCiAgICBtb2RlcmF0b3I6ICfQnNC+0LTQtdGA0LDRgtC+0YAg0YTQvtGA0YPQvNCwJywKICAgIGFkbWluOiAn0JDQtNC80LjQvdC40YHRgtGA0LDRgtC+0YAg0YTQvtGA0YPQvNCwJywKICB9OwogIGNvbnN0IHJvbGUgPSBhd2FpdCBkYi5yb2xlLnVwc2VydCh7CiAgICB3aGVyZTogeyBuYW1lOiByb2xlTmFtZSB9LAogICAgY3JlYXRlOiB7IG5hbWU6IHJvbGVOYW1lLCBkZXNjcmlwdGlvbjogZGVzY3JpcHRpb25zW3JvbGVOYW1lXSB9LAogICAgdXBkYXRlOiB7fSwKICB9KTsKICBjb25zdCB1cGRhdGVkID0gYXdhaXQgZGIudXNlci51cGRhdGUoewogICAgd2hlcmU6IHsgdXNlcl9pZDogdGFyZ2V0X3VzZXJfaWQgfSwKICAgIGRhdGE6IHsgcm9sZV9pZDogcm9sZS5yb2xlX2lkIH0sCiAgICBzZWxlY3Q6IHsgLi4ucHVibGljVXNlciwgYWNjb3VudF9zdGF0dXM6IHRydWUgfSwKICB9KTsKICByZXMuanNvbih1cGRhdGVkKTsKfSk7CgovLyBBZG1pbiB1c2VyIGxpc3QgKGZ1bGwsIHdpdGggYWNjb3VudF9zdGF0dXMpCnJvdXRlci5nZXQoJy9hZG1pbi91c2VycycsIGFzeW5jIChyZXEsIHJlcykgPT4gewogIGF3YWl0IHJlcXVpcmVBZG1pbihyZXEpOwogIGNvbnN0IHAgPSBwYWdlKHJlcS5xdWVyeS5wYWdlKTsKICBjb25zdCBxID0gcmVxLnF1ZXJ5LnEgPyB6LnN0cmluZygpLnRyaW0oKS5tYXgoMTAwKS5wYXJzZShyZXEucXVlcnkucSkgOiAnJzsKICBjb25zdCB3aGVyZSA9IHEgPyB7IHVzZXJuYW1lOiB7IGNvbnRhaW5zOiBxLCBtb2RlOiAnaW5zZW5zaXRpdmUnIGFzIGNvbnN0IH0gfSA6IHt9OwogIGNvbnN0IFtpdGVtcywgdG90YWxdID0gYXdhaXQgZGIuJHRyYW5zYWN0aW9uKFsKICAgIGRiLnVzZXIuZmluZE1hbnkoewogICAgICB3aGVyZSwKICAgICAgb3JkZXJCeTogeyB1c2VyX2lkOiAnZGVzYycgfSwKICAgICAgdGFrZTogMjAsCiAgICAgIHNraXA6IChwIC0gMSkgKiAyMCwKICAgICAgc2VsZWN0OiB7IC4uLnB1YmxpY1VzZXIsIGFjY291bnRfc3RhdHVzOiB0cnVlLCBlbWFpbDogdHJ1ZSB9LAogICAgfSksCiAgICBkYi51c2VyLmNvdW50KHsgd2hlcmUgfSksCiAgXSk7CiAgcmVzLmpzb24oeyBpdGVtcywgdG90YWwsIHBhZ2U6IHAsIHBhZ2VTaXplOiAyMCB9KTsKfSk7CgovLyBDYXRlZ29yeSBDUlVECnJvdXRlci5wb3N0KCcvYWRtaW4vY2F0ZWdvcmllcycsIGFzeW5jIChyZXEsIHJlcykgPT4gewogIGF3YWl0IHJlcXVpcmVBZG1pbihyZXEpOwogIGNvbnN0IHsgbmFtZSwgZGVzY3JpcHRpb24gfSA9IHoKICAgIC5vYmplY3QoewogICAgICBuYW1lOiB6LnN0cmluZygpLnRyaW0oKS5taW4oMSkubWF4KDEwMCksCiAgICAgIGRlc2NyaXB0aW9uOiB6LnN0cmluZygpLnRyaW0oKS5tYXgoMTAwMCkub3B0aW9uYWwoKSwKICAgIH0pCiAgICAucGFyc2UocmVxLmJvZHkpOwogIGNvbnN0IGNhdCA9IGF3YWl0IGRiLmNhdGVnb3J5LmNyZWF0ZSh7IGRhdGE6IHsgbmFtZSwgZGVzY3JpcHRpb24gfSB9KTsKICByZXMuc3RhdHVzKDIwMSkuanNvbihjYXQpOwp9KTsKCnJvdXRlci5wYXRjaCgnL2FkbWluL2NhdGVnb3JpZXMvOmlkJywgYXN5bmMgKHJlcSwgcmVzKSA9PiB7CiAgYXdhaXQgcmVxdWlyZUFkbWluKHJlcSk7CiAgY29uc3QgY2F0ZWdvcnlfaWQgPSBpZChyZXEucGFyYW1zLmlkKTsKICBjb25zdCB7IG5hbWUsIGRlc2NyaXB0aW9uIH0gPSB6CiAgICAub2JqZWN0KHsKICAgICAgbmFtZTogei5zdHJpbmcoKS50cmltKCkubWluKDEpLm1heCgxMDApLm9wdGlvbmFsKCksCiAgICAgIGRlc2NyaXB0aW9uOiB6LnN0cmluZygpLnRyaW0oKS5tYXgoMTAwMCkubnVsbGFibGUoKS5vcHRpb25hbCgpLAogICAgfSkKICAgIC5wYXJzZShyZXEuYm9keSk7CiAgY29uc3QgY2F0ID0gYXdhaXQgZGIuY2F0ZWdvcnkudXBkYXRlKHsKICAgIHdoZXJlOiB7IGNhdGVnb3J5X2lkIH0sCiAgICBkYXRhOiB7CiAgICAgIC4uLihuYW1lICE9PSB1bmRlZmluZWQgJiYgeyBuYW1lIH0pLAogICAgICAuLi4oZGVzY3JpcHRpb24gIT09IHVuZGVmaW5lZCAmJiB7IGRlc2NyaXB0aW9uIH0pLAogICAgfSwKICB9KTsKICByZXMuanNvbihjYXQpOwp9KTsKCnJvdXRlci5kZWxldGUoJy9hZG1pbi9jYXRlZ29yaWVzLzppZCcsIGFzeW5jIChyZXEsIHJlcykgPT4gewogIGF3YWl0IHJlcXVpcmVBZG1pbihyZXEpOwogIGNvbnN0IGNhdGVnb3J5X2lkID0gaWQocmVxLnBhcmFtcy5pZCk7CiAgY29uc3QgY291bnQgPSBhd2FpdCBkYi50b3BpYy5jb3VudCh7IHdoZXJlOiB7IGNhdGVnb3J5X2lkIH0gfSk7CiAgaWYgKGNvdW50ID4gMCkgZmFpbCg0MDksICfQndC10LvRjNC30Y8g0YPQtNCw0LvQuNGC0Ywg0LrQsNGC0LXQs9C+0YDQuNGOLCDQsiDQutC+0YLQvtGA0L7QuSDQtdGB0YLRjCDRgtC10LzRiycpOwogIGF3YWl0IGRiLmNhdGVnb3J5LmRlbGV0ZSh7IHdoZXJlOiB7IGNhdGVnb3J5X2lkIH0gfSk7CiAgcmVzLnN0YXR1cygyMDQpLmVuZCgpOwp9KTsKCi8vIFRhZyBDUlVECnJvdXRlci5wb3N0KCcvYWRtaW4vdGFncycsIGFzeW5jIChyZXEsIHJlcykgPT4gewogIGF3YWl0IHJlcXVpcmVBZG1pbihyZXEpOwogIGNvbnN0IHsgbmFtZSwgY29sb3IgfSA9IHoKICAgIC5vYmplY3QoewogICAgICBuYW1lOiB6LnN0cmluZygpLnRyaW0oKS5taW4oMSkubWF4KDUwKSwKICAgICAgY29sb3I6IHoKICAgICAgICAuc3RyaW5nKCkKICAgICAgICAucmVnZXgoL14jWzAtOWEtZkEtRl17Nn0kLykKICAgICAgICAub3B0aW9uYWwoKSwKICAgIH0pCiAgICAucGFyc2UocmVxLmJvZHkpOwogIGNvbnN0IHRhZyA9IGF3YWl0IGRiLnRhZy5jcmVhdGUoeyBkYXRhOiB7IG5hbWUsIGNvbG9yIH0gfSk7CiAgcmVzLnN0YXR1cygyMDEpLmpzb24odGFnKTsKfSk7Cgpyb3V0ZXIucGF0Y2goJy9hZG1pbi90YWdzLzppZCcsIGFzeW5jIChyZXEsIHJlcykgPT4gewogIGF3YWl0IHJlcXVpcmVBZG1pbihyZXEpOwogIGNvbnN0IHRhZ19pZCA9IGlkKHJlcS5wYXJhbXMuaWQpOwogIGNvbnN0IHsgbmFtZSwgY29sb3IgfSA9IHoKICAgIC5vYmplY3QoewogICAgICBuYW1lOiB6LnN0cmluZygpLnRyaW0oKS5taW4oMSkubWF4KDUwKS5vcHRpb25hbCgpLAogICAgICBjb2xvcjogegogICAgICAgIC5zdHJpbmcoKQogICAgICAgIC5yZWdleCgvXiNbMC05YS1mQS1GXXs2fSQvKQogICAgICAgIC5udWxsYWJsZSgpCiAgICAgICAgLm9wdGlvbmFsKCksCiAgICB9KQogICAgLnBhcnNlKHJlcS5ib2R5KTsKICBjb25zdCB0YWcgPSBhd2FpdCBkYi50YWcudXBkYXRlKHsKICAgIHdoZXJlOiB7IHRhZ19pZCB9LAogICAgZGF0YTogewogICAgICAuLi4obmFtZSAhPT0gdW5kZWZpbmVkICYmIHsgbmFtZSB9KSwKICAgICAgLi4uKGNvbG9yICE9PSB1bmRlZmluZWQgJiYgeyBjb2xvciB9KSwKICAgIH0sCiAgfSk7CiAgcmVzLmpzb24odGFnKTsKfSk7Cgpyb3V0ZXIuZGVsZXRlKCcvYWRtaW4vdGFncy86aWQnLCBhc3luYyAocmVxLCByZXMpID0+IHsKICBhd2FpdCByZXF1aXJlQWRtaW4ocmVxKTsKICBjb25zdCB0YWdfaWQgPSBpZChyZXEucGFyYW1zLmlkKTsKICBhd2FpdCBkYi50YWcuZGVsZXRlKHsgd2hlcmU6IHsgdGFnX2lkIH0gfSk7CiAgcmVzLnN0YXR1cygyMDQpLmVuZCgpOwp9KTsKCi8vIEJhbm5lZCB3b3JkcyBDUlVECnJvdXRlci5nZXQoJy9hZG1pbi9iYW5uZWQtd29yZHMnLCBhc3luYyAocmVxLCByZXMpID0+IHsKICBhd2FpdCByZXF1aXJlQWRtaW4ocmVxKTsKICBjb25zdCB3b3JkcyA9IGF3YWl0IGRiLmJhbm5lZFdvcmQuZmluZE1hbnkoeyBvcmRlckJ5OiB7IHdvcmQ6ICdhc2MnIH0gfSk7CiAgcmVzLmpzb24od29yZHMpOwp9KTsKCnJvdXRlci5wb3N0KCcvYWRtaW4vYmFubmVkLXdvcmRzJywgYXN5bmMgKHJlcSwgcmVzKSA9PiB7CiAgYXdhaXQgcmVxdWlyZUFkbWluKHJlcSk7CiAgY29uc3Qgd29yZCA9IHouc3RyaW5nKCkudHJpbSgpLm1pbigxKS5tYXgoMTAwKS5wYXJzZShyZXEuYm9keS53b3JkKTsKICBjb25zdCBjcmVhdGVkID0gYXdhaXQgZGIuYmFubmVkV29yZC5jcmVhdGUoeyBkYXRhOiB7IHdvcmQ6IHdvcmQudG9Mb3dlckNhc2UoKSB9IH0pOwogIHJlcy5zdGF0dXMoMjAxKS5qc29uKGNyZWF0ZWQpOwp9KTsKCnJvdXRlci5kZWxldGUoJy9hZG1pbi9iYW5uZWQtd29yZHMvOmlkJywgYXN5bmMgKHJlcSwgcmVzKSA9PiB7CiAgYXdhaXQgcmVxdWlyZUFkbWluKHJlcSk7CiAgY29uc3Qgd29yZF9pZCA9IGlkKHJlcS5wYXJhbXMuaWQpOwogIGF3YWl0IGRiLmJhbm5lZFdvcmQuZGVsZXRlKHsgd2hlcmU6IHsgd29yZF9pZCB9IH0pOwogIHJlcy5zdGF0dXMoMjA0KS5lbmQoKTsKfSk7Cg==
+import { Router } from "express";
+import { z } from "zod";
+import {
+  auth,
+  db,
+  id,
+  page,
+  fail,
+  publicUser,
+  refreshExpiredBan,
+  type AuthRequest,
+} from "./core.js";
+
+export const router = Router();
+router.use(auth);
+
+// ── Role helpers ──────────────────────────────────────────────────────────
+
+async function getRole(req: unknown) {
+  const uid = (req as AuthRequest).uid;
+  const user = await db.user.findUnique({
+    where: { user_id: uid },
+    select: { role_ref: { select: { name: true } } },
+  });
+  return user?.role_ref?.name ?? "user";
+}
+
+async function requireMod(req: unknown) {
+  const role = await getRole(req);
+  if (!["moderator", "admin"].includes(role)) fail(403, "Недостаточно прав");
+}
+
+async function requireAdmin(req: unknown) {
+  const role = await getRole(req);
+  if (role !== "admin") fail(403, "Недостаточно прав");
+}
+
+// ── Auto-moderation helper (exported for forum.ts) ────────────────────────────
+
+export async function checkBannedWords(text: string): Promise<string | null> {
+  const words = await db.bannedWord.findMany({ select: { word: true } });
+  const normalized = text.normalize("NFKC").toLocaleLowerCase("ru-RU");
+  for (const { word } of words) {
+    const needle = word.normalize("NFKC").toLocaleLowerCase("ru-RU");
+    const escaped = needle.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+    const left = /^[\p{L}\p{N}_]/u.test(needle) ? "(?<![\p{L}\p{N}_])" : "";
+    const right = /[\p{L}\p{N}_]$/u.test(needle) ? "(?![\p{L}\p{N}_])" : "";
+    if (new RegExp(`${left}${escaped}${right}`, "u").test(normalized))
+      return word;
+  }
+  return null;
+}
+
+// ═════════════════════════════════════════════════════════════════════════════
+// MODERATOR ROUTES
+// ═════════════════════════════════════════════════════════════════════════════
+
+// List complaints
+router.get("/mod/complaints", async (req, res) => {
+  await requireMod(req);
+  const p = page(req.query.page);
+  const statusVal = req.query.status;
+  const status = statusVal
+    ? z.enum(["pending", "reviewed", "resolved", "rejected"]).parse(statusVal)
+    : undefined;
+  const where = status ? { status } : {};
+  const [items, total] = await db.$transaction([
+    db.complaint.findMany({
+      where,
+      orderBy: { complaint_id: "desc" },
+      take: 20,
+      skip: (p - 1) * 20,
+      include: {
+        reporter_ref: { select: { user_id: true, username: true } },
+        target_topic_ref: {
+          select: { topic_id: true, title: true, status: true },
+        },
+        target_message_ref: {
+          select: {
+            message_id: true,
+            body: true,
+            topic_id: true,
+            status: true,
+          },
+        },
+        target_user_ref: { select: { user_id: true, username: true } },
+      },
+    }),
+    db.complaint.count({ where }),
+  ]);
+  res.json({ items, total, page: p, pageSize: 20 });
+});
+
+// Review complaint
+router.patch("/mod/complaints/:id", async (req, res) => {
+  await requireMod(req);
+  const complaint_id = id(req.params.id);
+  const status = z
+    .enum(["reviewed", "resolved", "rejected"])
+    .parse(req.body.status);
+  const updated = await db.complaint.update({
+    where: { complaint_id },
+    data: { status, reviewed_by_user_id: (req as AuthRequest).uid },
+  });
+  await db.moderationEvent.create({
+    data: {
+      executor_type: "user",
+      executor_user_id: (req as AuthRequest).uid,
+      topic_id: updated.target_topic_id,
+      message_id: updated.target_message_id,
+      target_user_id: updated.target_user_id,
+      action: `complaint_${status}`,
+      reason: `Жалоба #${complaint_id}`,
+    },
+  });
+  res.json(updated);
+});
+
+// Update topic status
+router.patch("/mod/topics/:id/status", async (req, res) => {
+  await requireMod(req);
+  const topic_id = id(req.params.id);
+  const status = z
+    .enum(["open", "closed", "pinned", "hidden", "deleted"])
+    .parse(req.body.status);
+  const reason = z.string().trim().max(500).optional().parse(req.body.reason);
+  const topic = await db.topic.findUnique({ where: { topic_id } });
+  if (!topic) fail(404, "Тема не найдена");
+  const updated = await db.topic.update({
+    where: { topic_id },
+    data: status === "pinned" ? { is_pinned: true } : { status },
+  });
+  await db.moderationEvent.create({
+    data: {
+      executor_type: "user",
+      executor_user_id: (req as AuthRequest).uid,
+      topic_id,
+      action: status,
+      reason: reason ?? null,
+    },
+  });
+  res.json(updated);
+});
+
+// Pin/unpin is independent from whether a topic is open or closed.
+router.patch("/mod/topics/:id/pin", async (req, res) => {
+  await requireMod(req);
+  const topic_id = id(req.params.id);
+  const pinned = z.boolean().parse(req.body.pinned);
+  const topic = await db.topic.findUnique({ where: { topic_id } });
+  if (!topic) fail(404, "Тема не найдена");
+  const updated = await db.topic.update({
+    where: { topic_id },
+    data: { is_pinned: pinned },
+  });
+  await db.moderationEvent.create({
+    data: {
+      executor_type: "user",
+      executor_user_id: (req as AuthRequest).uid,
+      topic_id,
+      action: pinned ? "pin_topic" : "unpin_topic",
+    },
+  });
+  res.json(updated);
+});
+
+// Move topic to another category
+router.patch("/mod/topics/:id/category", async (req, res) => {
+  await requireMod(req);
+  const topic_id = id(req.params.id);
+  const category_id = z.number().int().positive().parse(req.body.category_id);
+  const category = await db.category.findUnique({ where: { category_id } });
+  if (!category) fail(400, "Категория не найдена");
+  const updated = await db.topic.update({
+    where: { topic_id },
+    data: { category_id },
+  });
+  await db.moderationEvent.create({
+    data: {
+      executor_type: "user",
+      executor_user_id: (req as AuthRequest).uid,
+      topic_id,
+      action: "move_category",
+      reason: `Перемещена в категорию: ${category.name}`,
+    },
+  });
+  res.json(updated);
+});
+
+// Update message status
+router.patch("/mod/messages/:id/status", async (req, res) => {
+  await requireMod(req);
+  const message_id = id(req.params.id);
+  const status = z
+    .enum(["visible", "hidden", "deleted"])
+    .parse(req.body.status);
+  const reason = z.string().trim().max(500).optional().parse(req.body.reason);
+  const msg = await db.message.findUnique({ where: { message_id } });
+  if (!msg) fail(404, "Сообщение не найдено");
+  const updated = await db.message.update({
+    where: { message_id },
+    data: { status },
+  });
+  await db.moderationEvent.create({
+    data: {
+      executor_type: "user",
+      executor_user_id: (req as AuthRequest).uid,
+      message_id,
+      action:
+        status === "hidden"
+          ? "hide_message"
+          : status === "deleted"
+            ? "delete_message"
+            : "restore_message",
+      reason: reason ?? null,
+    },
+  });
+  res.json(updated);
+});
+
+// List all users (mod+admin)
+router.get("/mod/users", async (req, res) => {
+  await requireMod(req);
+  const bannedRows = await db.user.findMany({
+    where: { account_status: "banned" },
+    select: { user_id: true },
+  });
+  await Promise.all(
+    bannedRows.map(({ user_id }) => refreshExpiredBan(user_id)),
+  );
+  const p = page(req.query.page);
+  const q = req.query.q ? z.string().trim().max(100).parse(req.query.q) : "";
+  const statusFilter = req.query.status
+    ? z.enum(["active", "banned", "deleted"]).parse(req.query.status)
+    : undefined;
+  const where = {
+    ...(q ? { username: { contains: q, mode: "insensitive" as const } } : {}),
+    ...(statusFilter ? { account_status: statusFilter } : {}),
+  };
+  const [items, total] = await db.$transaction([
+    db.user.findMany({
+      where,
+      orderBy: { user_id: "desc" },
+      take: 20,
+      skip: (p - 1) * 20,
+      select: {
+        ...publicUser,
+        account_status: true,
+        ban_banned_user_id_links: {
+          where: { unban_date: null },
+          orderBy: { started_at: "desc" },
+          take: 1,
+          select: { reason: true, ends_at: true, started_at: true },
+        },
+      },
+    }),
+    db.user.count({ where }),
+  ]);
+  res.json({ items, total, page: p, pageSize: 20 });
+});
+
+// Ban user
+router.post("/mod/users/:id/ban", async (req, res) => {
+  await requireMod(req);
+  const target_user_id = id(req.params.id);
+  if (target_user_id === (req as AuthRequest).uid)
+    fail(400, "Нельзя заблокировать самого себя");
+  const { reason, duration_days } = z
+    .object({
+      reason: z.string().trim().min(3).max(500),
+      duration_days: z.number().int().min(1).max(3650).nullable().optional(),
+    })
+    .parse(req.body);
+  const now = new Date();
+  const ends_at = duration_days
+    ? new Date(now.getTime() + duration_days * 86400000)
+    : null;
+  const target = await db.user.findUnique({
+    where: { user_id: target_user_id },
+    select: { role_ref: { select: { name: true } }, account_status: true },
+  });
+  if (!target) fail(404, "Пользователь не найден");
+  if (target.account_status === "deleted")
+    fail(409, "Нельзя заблокировать удалённый аккаунт");
+  if (target.role_ref?.name === "admin")
+    fail(403, "Нельзя заблокировать администратора");
+  const activeBan = await db.ban.findFirst({
+    where: {
+      banned_user_id: target_user_id,
+      unban_date: null,
+      OR: [{ ends_at: null }, { ends_at: { gt: now } }],
+    },
+    select: { ban_id: true },
+  });
+  if (activeBan) fail(409, "Пользователь уже заблокирован");
+  await db.$transaction(async (tx) => {
+    await tx.ban.updateMany({
+      where: { banned_user_id: target_user_id, unban_date: null },
+      data: { unban_date: now },
+    });
+    await tx.user.update({
+      where: { user_id: target_user_id },
+      data: { account_status: "banned" },
+    });
+    await tx.userSession.updateMany({
+      where: { user_id: target_user_id, ended_at: null },
+      data: { ended_at: now },
+    });
+    await tx.ban.create({
+      data: {
+        banned_user_id: target_user_id,
+        moderator_user_id: (req as AuthRequest).uid,
+        reason,
+        started_at: now,
+        ends_at,
+      },
+    });
+    await tx.moderationEvent.create({
+      data: {
+        executor_type: "user",
+        executor_user_id: (req as AuthRequest).uid,
+        target_user_id,
+        action: "ban",
+        reason,
+      },
+    });
+  });
+  res.json({ banned: true, ends_at });
+});
+
+// Unban user
+router.post("/mod/users/:id/unban", async (req, res) => {
+  await requireMod(req);
+  const target_user_id = id(req.params.id);
+  const now = new Date();
+  const target = await db.user.findUnique({
+    where: { user_id: target_user_id },
+  });
+  if (!target) fail(404, "Пользователь не найден");
+  if (target.account_status === "deleted")
+    fail(409, "Удалённый аккаунт нельзя разблокировать");
+  await db.$transaction(async (tx) => {
+    await tx.ban.updateMany({
+      where: { banned_user_id: target_user_id, unban_date: null },
+      data: { unban_date: now },
+    });
+    await tx.user.update({
+      where: { user_id: target_user_id },
+      data: { account_status: "active" },
+    });
+    await tx.moderationEvent.create({
+      data: {
+        executor_type: "user",
+        executor_user_id: (req as AuthRequest).uid,
+        target_user_id,
+        action: "unban",
+        reason: null,
+      },
+    });
+  });
+  res.json({ banned: false });
+});
+
+// Recent moderation actions for the staff activity log.
+router.get("/mod/events", async (req, res) => {
+  await requireMod(req);
+  const p = page(req.query.page);
+  const [items, total] = await db.$transaction([
+    db.moderationEvent.findMany({
+      orderBy: { event_id: "desc" },
+      take: 20,
+      skip: (p - 1) * 20,
+      include: {
+        executor_user_ref: { select: { user_id: true, username: true } },
+        target_user_ref: { select: { user_id: true, username: true } },
+        topic_ref: { select: { topic_id: true, title: true } },
+      },
+    }),
+    db.moderationEvent.count(),
+  ]);
+  res.json({ items, total, page: p, pageSize: 20 });
+});
+
+// ═════════════════════════════════════════════════════════════════════════════
+// ADMIN ROUTES
+// ═════════════════════════════════════════════════════════════════════════════
+
+// Stats
+router.get("/admin/stats", async (req, res) => {
+  await requireAdmin(req);
+  const [users, topics, messages, complaints, bannedUsers] =
+    await db.$transaction([
+      db.user.count({ where: { account_status: "active" } }),
+      db.topic.count({ where: { status: { notIn: ["deleted"] } } }),
+      db.message.count({ where: { status: "visible" } }),
+      db.complaint.count({ where: { status: "pending" } }),
+      db.user.count({ where: { account_status: "banned" } }),
+    ]);
+  res.json({ users, topics, messages, complaints, bannedUsers });
+});
+
+// Daily active users in the current month, based on authenticated session activity.
+router.get("/admin/online", async (req, res) => {
+  await requireAdmin(req);
+  const now = new Date();
+  const start = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), 1));
+  const rows = await db.$queryRaw<{ day: Date; count: bigint }[]>`
+    SELECT DATE(last_activity) as day, COUNT(DISTINCT user_id)::int as count
+    FROM forum_schema.user_session
+    WHERE last_activity >= ${start}
+    GROUP BY DATE(last_activity)
+    ORDER BY day
+  `;
+  res.json(
+    rows.map((r) => ({
+      day: r.day.toISOString().slice(0, 10),
+      count: Number(r.count),
+    })),
+  );
+});
+
+// Assign role to user
+router.patch("/admin/users/:id/role", async (req, res) => {
+  await requireAdmin(req);
+  const target_user_id = id(req.params.id);
+  const roleName = z.enum(["user", "moderator", "admin"]).parse(req.body.role);
+  const target = await db.user.findUnique({
+    where: { user_id: target_user_id },
+    select: { role_ref: { select: { name: true } } },
+  });
+  if (!target) fail(404, "Пользователь не найден");
+  if (target.role_ref?.name === "admin" && roleName !== "admin") {
+    const adminCount = await db.user.count({
+      where: { role_ref: { name: "admin" } },
+    });
+    if (adminCount <= 1)
+      fail(409, "Нельзя снять роль у последнего администратора");
+  }
+  const descriptions: Record<string, string> = {
+    user: "Зарегистрированный пользователь",
+    moderator: "Модератор форума",
+    admin: "Администратор форума",
+  };
+  const role = await db.role.upsert({
+    where: { name: roleName },
+    create: { name: roleName, description: descriptions[roleName] },
+    update: {},
+  });
+  const updated = await db.user.update({
+    where: { user_id: target_user_id },
+    data: { role_id: role.role_id },
+    select: { ...publicUser, account_status: true },
+  });
+  res.json(updated);
+});
+
+// Admin user list (full, with account_status)
+router.get("/admin/users", async (req, res) => {
+  await requireAdmin(req);
+  const p = page(req.query.page);
+  const q = req.query.q ? z.string().trim().max(100).parse(req.query.q) : "";
+  const where = q
+    ? { username: { contains: q, mode: "insensitive" as const } }
+    : {};
+  const [items, total] = await db.$transaction([
+    db.user.findMany({
+      where,
+      orderBy: { user_id: "desc" },
+      take: 20,
+      skip: (p - 1) * 20,
+      select: { ...publicUser, account_status: true, email: true },
+    }),
+    db.user.count({ where }),
+  ]);
+  res.json({ items, total, page: p, pageSize: 20 });
+});
+
+// Category CRUD
+router.post("/admin/categories", async (req, res) => {
+  await requireAdmin(req);
+  const { name, description } = z
+    .object({
+      name: z.string().trim().min(1).max(100),
+      description: z.string().trim().max(1000).optional(),
+    })
+    .parse(req.body);
+  const cat = await db.category.create({ data: { name, description } });
+  res.status(201).json(cat);
+});
+
+router.patch("/admin/categories/:id", async (req, res) => {
+  await requireAdmin(req);
+  const category_id = id(req.params.id);
+  const { name, description } = z
+    .object({
+      name: z.string().trim().min(1).max(100).optional(),
+      description: z.string().trim().max(1000).nullable().optional(),
+    })
+    .parse(req.body);
+  const cat = await db.category.update({
+    where: { category_id },
+    data: {
+      ...(name !== undefined && { name }),
+      ...(description !== undefined && { description }),
+    },
+  });
+  res.json(cat);
+});
+
+router.delete("/admin/categories/:id", async (req, res) => {
+  await requireAdmin(req);
+  const category_id = id(req.params.id);
+  const count = await db.topic.count({ where: { category_id } });
+  if (count > 0) fail(409, "Нельзя удалить категорию, в которой есть темы");
+  await db.category.delete({ where: { category_id } });
+  res.status(204).end();
+});
+
+// Tag CRUD
+router.post("/admin/tags", async (req, res) => {
+  await requireAdmin(req);
+  const { name, color } = z
+    .object({
+      name: z.string().trim().min(1).max(50),
+      color: z
+        .string()
+        .regex(/^#[0-9a-fA-F]{6}$/)
+        .optional(),
+    })
+    .parse(req.body);
+  const tag = await db.tag.create({ data: { name, color } });
+  res.status(201).json(tag);
+});
+
+router.patch("/admin/tags/:id", async (req, res) => {
+  await requireAdmin(req);
+  const tag_id = id(req.params.id);
+  const { name, color } = z
+    .object({
+      name: z.string().trim().min(1).max(50).optional(),
+      color: z
+        .string()
+        .regex(/^#[0-9a-fA-F]{6}$/)
+        .nullable()
+        .optional(),
+    })
+    .parse(req.body);
+  const tag = await db.tag.update({
+    where: { tag_id },
+    data: {
+      ...(name !== undefined && { name }),
+      ...(color !== undefined && { color }),
+    },
+  });
+  res.json(tag);
+});
+
+router.delete("/admin/tags/:id", async (req, res) => {
+  await requireAdmin(req);
+  const tag_id = id(req.params.id);
+  await db.tag.delete({ where: { tag_id } });
+  res.status(204).end();
+});
+
+// Banned words CRUD
+router.get("/admin/banned-words", async (req, res) => {
+  await requireAdmin(req);
+  const words = await db.bannedWord.findMany({ orderBy: { word: "asc" } });
+  res.json(words);
+});
+
+router.post("/admin/banned-words", async (req, res) => {
+  await requireAdmin(req);
+  const word = z.string().trim().min(1).max(100).parse(req.body.word);
+  const created = await db.bannedWord.create({
+    data: { word: word.toLowerCase() },
+  });
+  res.status(201).json(created);
+});
+
+router.delete("/admin/banned-words/:id", async (req, res) => {
+  await requireAdmin(req);
+  const word_id = id(req.params.id);
+  await db.bannedWord.delete({ where: { word_id } });
+  res.status(204).end();
+});

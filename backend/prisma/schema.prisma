@@ -39,6 +39,8 @@ model User {
   complaint_reporter_id_links Complaint[] @relation("complaint_reporter_id")
   complaint_target_user_id_links Complaint[] @relation("complaint_target_user_id")
   ban_banned_user_id_links Ban[] @relation("ban_banned_user_id")
+  ban_moderator_user_id_links Ban[] @relation("ban_moderator_user_id")
+  complaint_reviewed_by_user_id_links Complaint[] @relation("complaint_reviewed_by_user_id")
   moderation_event_executor_user_id_links ModerationEvent[] @relation("moderation_event_executor_user_id")
   moderation_event_target_user_id_links ModerationEvent[] @relation("moderation_event_target_user_id")
   upload_owner_id_links Upload[] @relation("upload_owner_id")
@@ -100,6 +102,7 @@ model Topic {
   game_version String? @db.VarChar(20)
   edition String? @db.VarChar(10)
   status String @default("open") @db.VarChar(20)
+  is_pinned Boolean @default(false)
   last_activity_at DateTime @default(now()) @db.Timestamptz(6)
   category_ref Category @relation("topic_category_id", fields: [category_id], references: [category_id], onDelete: Restrict)
   tag_ref Tag? @relation("topic_tag_id", fields: [tag_id], references: [tag_id], onDelete: SetNull)
@@ -214,12 +217,14 @@ model Complaint {
   explanation String? 
   status String @default("pending") @db.VarChar(20)
   reviewed_by Int? 
+  reviewed_by_user_id Int?
   created_at DateTime @default(now()) @db.Timestamptz(6)
   reporter_ref User @relation("complaint_reporter_id", fields: [reporter_id], references: [user_id], onDelete: Restrict)
   target_topic_ref Topic? @relation("complaint_target_topic_id", fields: [target_topic_id], references: [topic_id], onDelete: SetNull)
   target_message_ref Message? @relation("complaint_target_message_id", fields: [target_message_id], references: [message_id], onDelete: SetNull)
   target_user_ref User? @relation("complaint_target_user_id", fields: [target_user_id], references: [user_id], onDelete: SetNull)
   reviewed_by_ref Admin? @relation("complaint_reviewed_by", fields: [reviewed_by], references: [admin_id], onDelete: SetNull)
+  reviewed_by_user_ref User? @relation("complaint_reviewed_by_user_id", fields: [reviewed_by_user_id], references: [user_id], onDelete: SetNull)
   @@map("complaint")
   @@schema("forum_schema")
 }
@@ -227,13 +232,15 @@ model Complaint {
 model Ban {
   ban_id Int @id @default(autoincrement())
   banned_user_id Int 
-  admin_id Int 
+  admin_id Int?
+  moderator_user_id Int?
   reason String 
   started_at DateTime @default(now()) @db.Timestamptz(6)
   ends_at DateTime? @db.Timestamptz(6)
   unban_date DateTime? @db.Timestamptz(6)
   banned_user_ref User @relation("ban_banned_user_id", fields: [banned_user_id], references: [user_id], onDelete: Cascade)
-  admin_ref Admin @relation("ban_admin_id", fields: [admin_id], references: [admin_id], onDelete: Restrict)
+  admin_ref Admin? @relation("ban_admin_id", fields: [admin_id], references: [admin_id], onDelete: Restrict)
+  moderator_ref User? @relation("ban_moderator_user_id", fields: [moderator_user_id], references: [user_id], onDelete: SetNull)
   @@map("ban")
   @@schema("forum_schema")
 }

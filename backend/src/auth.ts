@@ -1,1 +1,166 @@
-aW1wb3J0IHsgUm91dGVyIH0gZnJvbSAnZXhwcmVzcyc7CmltcG9ydCBiY3J5cHQgZnJvbSAnYmNyeXB0JzsKaW1wb3J0IHsgcmF0ZUxpbWl0IH0gZnJvbSAnZXhwcmVzcy1yYXRlLWxpbWl0JzsKaW1wb3J0IHsgeiB9IGZyb20gJ3pvZCc7CmltcG9ydCB7CiAgZGIsCiAgYXV0aCwKICBmYWlsLAogIHB1YmxpY1VzZXIsCiAgc2V0U2Vzc2lvbiwKICBjb29raWVPcHRpb25zLAogIHNlcmlhbCwKICB0eXBlIEF1dGhSZXF1ZXN0LAp9IGZyb20gJy4vY29yZS5qcyc7CmV4cG9ydCBjb25zdCByb3V0ZXIgPSBSb3V0ZXIoKTsKY29uc3QgbGltaXQgPSByYXRlTGltaXQoewogIHdpbmRvd01zOiAxNSAqIDYwICogMTAwMCwKICBsaW1pdDogMzAsCiAgc3RhbmRhcmRIZWFkZXJzOiAnZHJhZnQtOCcsCiAgbGVnYWN5SGVhZGVyczogZmFsc2UsCiAgbWVzc2FnZTogeyBlcnJvcjogJ9Ch0LvQuNGI0LrQvtC8INC80L3QvtCz0L4g0L/QvtC/0YvRgtC+0LouINCf0L7Qv9GA0L7QsdGD0LnRgtC1INGH0LXRgNC10LcgMTUg0LzQuNC90YPRgicgfSwKfSk7CmNvbnN0IHBhc3N3b3JkID0gegogIC5zdHJpbmcoKQogIC5taW4oMTAsICfQn9Cw0YDQvtC70Yw6INC80LjQvdC40LzRg9C8IDEwINGB0LjQvNCy0L7Qu9C+0LInKQogIC5yZWZpbmUoKHYpID0+IEJ1ZmZlci5ieXRlTGVuZ3RoKHYsICd1dGY4JykgPD0gNzIsICfQn9Cw0YDQvtC70Yw6INC80LDQutGB0LjQvNGD0LwgNzIg0LHQsNC50YLQsCcpOwpjb25zdCB1c2VybmFtZSA9IHoKICAuc3RyaW5nKCkKICAudHJpbSgpCiAgLm1pbigzKQogIC5tYXgoNTApCiAgLnJlZ2V4KC9eW1xwe0x9XHB7Tn1fLV0rJC91LCAn0J3QuNC6OiDQsdGD0LrQstGLLCDRhtC40YTRgNGLLCDQtNC10YTQuNGBINC4INC/0L7QtNGH0ZHRgNC60LjQstCw0L3QuNC1Jyk7CgovLyBFeHRlbmRlZCB1c2VyIHNlbGVjdCDigJQgaW5jbHVkZXMgcm9sZSBhbmQgYWNjb3VudCBzdGF0dXMgZm9yIGZyb250ZW5kIHJvbGUgY2hlY2tzCmNvbnN0IGZ1bGxVc2VyID0gewogIC4uLnB1YmxpY1VzZXIsCiAgYWNjb3VudF9zdGF0dXM6IHRydWUsCiAgcm9sZV9yZWY6IHsgc2VsZWN0OiB7IG5hbWU6IHRydWUgfSB9LAp9IGFzIGNvbnN0OwoKcm91dGVyLnBvc3QoJy9hdXRoL3JlZ2lzdGVyJywgbGltaXQsIGFzeW5jIChyZXEsIHJlcykgPT4gewogIGNvbnN0IGlucHV0ID0gei5vYmplY3QoeyB1c2VybmFtZSwgZW1haWw6IHouc3RyaW5nKCkuZW1haWwoKS5tYXgoMjU1KSwgcGFzc3dvcmQgfSkucGFyc2UocmVxLmJvZHkpOwogIGNvbnN0IGhhc2ggPSBhd2FpdCBiY3J5cHQuaGFzaChpbnB1dC5wYXNzd29yZCwgMTIpOwogIGNvbnN0IHJlc3VsdCA9IGF3YWl0IGRiLiR0cmFuc2FjdGlvbihhc3luYyAodHgpID0+IHsKICAgIGNvbnN0IHJvbGUgPSBhd2FpdCB0eC5yb2xlLnVwc2VydCh7CiAgICAgIHdoZXJlOiB7IG5hbWU6ICd1c2VyJyB9LAogICAgICBjcmVhdGU6IHsgbmFtZTogJ3VzZXInLCBkZXNjcmlwdGlvbjogJ9CX0LDRgNC10LPQuNGB0YLRgNC40YDQvtCy0LDQvdC90YvQuSDQv9C+0LvRjNC30L7QstCw0YLQtdC70YwnIH0sCiAgICAgIHVwZGF0ZToge30sCiAgICB9KTsKICAgIGNvbnN0IHVzZXIgPSBhd2FpdCB0eC51c2VyLmNyZWF0ZSh7CiAgICAgIGRhdGE6IHsKICAgICAgICB1c2VybmFtZTogaW5wdXQudXNlcm5hbWUsCiAgICAgICAgZW1haWw6IGlucHV0LmVtYWlsLnRvTG93ZXJDYXNlKCksCiAgICAgICAgcGFzc3dvcmRfaGFzaDogaGFzaCwKICAgICAgICByb2xlX2lkOiByb2xlLnJvbGVfaWQsCiAgICAgIH0sCiAgICAgIHNlbGVjdDogZnVsbFVzZXIsCiAgICB9KTsKICAgIGNvbnN0IHNlc3Npb24gPSBhd2FpdCB0eC51c2VyU2Vzc2lvbi5jcmVhdGUoeyBkYXRhOiB7IHVzZXJfaWQ6IHVzZXIudXNlcl9pZCB9IH0pOwogICAgcmV0dXJuIHsgdXNlciwgc2Vzc2lvbiB9OwogIH0pOwogIHNldFNlc3Npb24ocmVzLCByZXN1bHQudXNlci51c2VyX2lkLCByZXN1bHQuc2Vzc2lvbi50b2tlbik7CiAgcmVzLnN0YXR1cygyMDEpLmpzb24ocmVzdWx0LnVzZXIpOwp9KTsKLy8gQSBkdW1teSBiY3J5cHQgY29tcGFyaXNvbiBhdm9pZHMgc2tpcHBpbmcgdGhlIGV4cGVuc2l2ZSB2ZXJpZmljYXRpb24gZm9yIHVua25vd24gYWNjb3VudHMuCmNvbnN0IGR1bW15SGFzaCA9IGF3YWl0IGJjcnlwdC5oYXNoKCdub3QtYS1yZWFsLWFjY291bnQtcGFzc3dvcmQnLCAxMik7CnJvdXRlci5wb3N0KCcvYXV0aC9sb2dpbicsIGxpbWl0LCBhc3luYyAocmVxLCByZXMpID0+IHsKICBjb25zdCBpbnB1dCA9IHoKICAgIC5vYmplY3QoewogICAgICBsb2dpbjogei5zdHJpbmcoKS50cmltKCkubWluKDEpLm1heCgyNTUpLAogICAgICBwYXNzd29yZDogegogICAgICAgIC5zdHJpbmcoKQogICAgICAgIC5taW4oMSkKICAgICAgICAubWF4KDIwMCkKICAgICAgICAucmVmaW5lKCh2KSA9PiBCdWZmZXIuYnl0ZUxlbmd0aCh2KSA8PSA3MiksCiAgICB9KQogICAgLnBhcnNlKHJlcS5ib2R5KTsKICBjb25zdCB1c2VyID0gYXdhaXQgZGIudXNlci5maW5kRmlyc3QoewogICAgd2hlcmU6IHsgT1I6IFt7IHVzZXJuYW1lOiBpbnB1dC5sb2dpbiB9LCB7IGVtYWlsOiBpbnB1dC5sb2dpbi50b0xvd2VyQ2FzZSgpIH1dIH0sCiAgfSk7CiAgY29uc3QgdmFsaWQgPSBhd2FpdCBiY3J5cHQuY29tcGFyZShpbnB1dC5wYXNzd29yZCwgdXNlcj8ucGFzc3dvcmRfaGFzaCA/PyBkdW1teUhhc2gpOwogIGlmICghdXNlciB8fCAhdmFsaWQgfHwgdXNlci5hY2NvdW50X3N0YXR1cyAhPT0gJ2FjdGl2ZScpIGZhaWwoNDAxLCAn0J3QtdCy0LXRgNC90YvQuSDQu9C+0LPQuNC9INC40LvQuCDQv9Cw0YDQvtC70YwnKTsKICBjb25zdCBzZXNzaW9uID0gYXdhaXQgZGIudXNlclNlc3Npb24uY3JlYXRlKHsgZGF0YTogeyB1c2VyX2lkOiB1c2VyLnVzZXJfaWQgfSB9KTsKICBzZXRTZXNzaW9uKHJlcywgdXNlci51c2VyX2lkLCBzZXNzaW9uLnRva2VuKTsKICBjb25zdCB7IHBhc3N3b3JkX2hhc2gsIGVtYWlsLCByb2xlX2lkLCAuLi5zYWZlIH0gPSB1c2VyOwogIHJlcy5qc29uKHNhZmUpOwp9KTsKcm91dGVyLnVzZShbJy9tZScsICcvdXNlcnMnLCAnL2F1dGgvbG9nb3V0J10sIGF1dGgpOwpyb3V0ZXIuZ2V0KCcvbWUnLCBhc3luYyAocmVxLCByZXMpID0+CiAgcmVzLmpzb24oCiAgICBhd2FpdCBkYi51c2VyLmZpbmRVbmlxdWVPclRocm93KHsKICAgICAgd2hlcmU6IHsgdXNlcl9pZDogKHJlcSBhcyBBdXRoUmVxdWVzdCkudWlkIH0sCiAgICAgIHNlbGVjdDogZnVsbFVzZXIsCiAgICB9KSwKICApLAopOwpyb3V0ZXIucG9zdCgnL2F1dGgvbG9nb3V0JywgYXN5bmMgKHJlcSwgcmVzKSA9PiB7CiAgYXdhaXQgZGIudXNlclNlc3Npb24udXBkYXRlKHsKICAgIHdoZXJlOiB7IHRva2VuOiAocmVxIGFzIEF1dGhSZXF1ZXN0KS5zaWQgfSwKICAgIGRhdGE6IHsgZW5kZWRfYXQ6IG5ldyBEYXRlKCkgfSwKICB9KTsKICByZXMuY2xlYXJDb29raWUoJ3Nlc3Npb24nLCBjb29raWVPcHRpb25zKS5zdGF0dXMoMjA0KS5lbmQoKTsKfSk7CnJvdXRlci5wYXRjaCgnL21lJywgYXN5bmMgKHJlcSwgcmVzKSA9PiB7CiAgY29uc3QgaW5wdXQgPSB6CiAgICAub2JqZWN0KHsKICAgICAgdXNlcm5hbWUsCiAgICAgIGJpbzogei5zdHJpbmcoKS50cmltKCkubWF4KDIwMDApLAogICAgICBhdmF0YXJfdXBsb2FkX2lkOiB6LnN0cmluZygpLnV1aWQoKS5udWxsYWJsZSgpLm9wdGlvbmFsKCksCiAgICB9KQogICAgLnBhcnNlKHJlcS5ib2R5KTsKICBjb25zdCB1c2VyID0gYXdhaXQgc2VyaWFsKGFzeW5jICh0eCkgPT4gewogICAgbGV0IGF2YXRhcl91cmw6IHN0cmluZyB8IG51bGwgfCB1bmRlZmluZWQ7CiAgICBpZiAoaW5wdXQuYXZhdGFyX3VwbG9hZF9pZCkgewogICAgICBhd2FpdCB0eC4kcXVlcnlSYXdgU0VMRUNUIHVwbG9hZF9pZCBGUk9NIGZvcnVtX3NjaGVtYS51cGxvYWQgV0hFUkUgdXBsb2FkX2lkPSR7aW5wdXQuYXZhdGFyX3VwbG9hZF9pZH06OnV1aWQgRk9SIFVQREFURWA7CiAgICAgIGNvbnN0IHVwbG9hZCA9IGF3YWl0IHR4LnVwbG9hZC5maW5kVW5pcXVlKHsgd2hlcmU6IHsgdXBsb2FkX2lkOiBpbnB1dC5hdmF0YXJfdXBsb2FkX2lkIH0gfSk7CiAgICAgIGlmICgKICAgICAgICAhdXBsb2FkIHx8CiAgICAgICAgdXBsb2FkLm93bmVyX2lkICE9PSAocmVxIGFzIEF1dGhSZXF1ZXN0KS51aWQgfHwKICAgICAgICAhdXBsb2FkLmZpbGVfdHlwZS5zdGFydHNXaXRoKCdpbWFnZS8nKQogICAgICApCiAgICAgICAgZmFpbCg0MDAsICfQktGL0LHQtdGA0LjRgtC1INGB0L7QsdGB0YLQstC10L3QvdC+0LUg0LjQt9C+0LHRgNCw0LbQtdC90LjQtScpOwogICAgICBhdmF0YXJfdXJsID0gYC9hcGkvZmlsZXMvJHt1cGxvYWQudXBsb2FkX2lkfWA7CiAgICB9CiAgICBpZiAoaW5wdXQuYXZhdGFyX3VwbG9hZF9pZCA9PT0gbnVsbCkgYXZhdGFyX3VybCA9IG51bGw7CiAgICByZXR1cm4gdHgudXNlci51cGRhdGUoewogICAgICB3aGVyZTogeyB1c2VyX2lkOiAocmVxIGFzIEF1dGhSZXF1ZXN0KS51aWQgfSwKICAgICAgZGF0YTogeyB1c2VybmFtZTogaW5wdXQudXNlcm5hbWUsIGJpbzogaW5wdXQuYmlvLCBhdmF0YXJfdXJsIH0sCiAgICAgIHNlbGVjdDogZnVsbFVzZXIsCiAgICB9KTsKICB9KTsKICByZXMuanNvbih1c2VyKTsKfSk7CnJvdXRlci5nZXQoJy91c2Vycy86aWQnLCBhc3luYyAocmVxLCByZXMpID0+IHsKICBjb25zdCB7IGlkIH0gPSBhd2FpdCBpbXBvcnQoJy4vY29yZS5qcycpOwogIGNvbnN0IHVzZXIgPSBhd2FpdCBkYi51c2VyLmZpbmRGaXJzdCh7CiAgICB3aGVyZTogeyB1c2VyX2lkOiBpZChyZXEucGFyYW1zLmlkKSwgYWNjb3VudF9zdGF0dXM6ICdhY3RpdmUnIH0sCiAgICBzZWxlY3Q6IHsgLi4ucHVibGljVXNlciwgcm9sZV9yZWY6IHsgc2VsZWN0OiB7IG5hbWU6IHRydWUgfSB9IH0sCiAgfSk7CiAgaWYgKCF1c2VyKSBmYWlsKDQwNCwgJ9Cf0L7Qu9GM0LfQvtCy0LDRgtC10LvRjCDQvdC1INC90LDQudC00LXQvScpOwogIHJlcy5qc29uKHVzZXIpOwp9KTsK
+import { Router } from "express";
+import bcrypt from "bcrypt";
+import { rateLimit } from "express-rate-limit";
+import { z } from "zod";
+import {
+  db,
+  auth,
+  fail,
+  publicUser,
+  setSession,
+  cookieOptions,
+  serial,
+  refreshExpiredBan,
+  type AuthRequest,
+} from "./core.js";
+export const router = Router();
+const limit = rateLimit({
+  windowMs: 15 * 60 * 1000,
+  limit: 30,
+  standardHeaders: "draft-8",
+  legacyHeaders: false,
+  message: { error: "Слишком много попыток. Попробуйте через 15 минут" },
+});
+const password = z
+  .string()
+  .min(10, "Пароль: минимум 10 символов")
+  .refine(
+    (v) => Buffer.byteLength(v, "utf8") <= 72,
+    "Пароль: максимум 72 байта",
+  );
+const username = z
+  .string()
+  .trim()
+  .min(3)
+  .max(50)
+  .regex(/^[\p{L}\p{N}_-]+$/u, "Ник: буквы, цифры, дефис и подчёркивание");
+
+// Extended user select — includes role and account status for frontend role checks
+const fullUser = {
+  ...publicUser,
+  account_status: true,
+  role_ref: { select: { name: true } },
+} as const;
+
+router.post("/auth/register", limit, async (req, res) => {
+  const input = z
+    .object({ username, email: z.string().email().max(255), password })
+    .parse(req.body);
+  const hash = await bcrypt.hash(input.password, 12);
+  const result = await db.$transaction(async (tx) => {
+    const role = await tx.role.upsert({
+      where: { name: "user" },
+      create: { name: "user", description: "Зарегистрированный пользователь" },
+      update: {},
+    });
+    const user = await tx.user.create({
+      data: {
+        username: input.username,
+        email: input.email.toLowerCase(),
+        password_hash: hash,
+        role_id: role.role_id,
+      },
+      select: fullUser,
+    });
+    const session = await tx.userSession.create({
+      data: { user_id: user.user_id },
+    });
+    return { user, session };
+  });
+  setSession(res, result.user.user_id, result.session.token);
+  res.status(201).json(result.user);
+});
+// A dummy bcrypt comparison avoids skipping the expensive verification for unknown accounts.
+const dummyHash = await bcrypt.hash("not-a-real-account-password", 12);
+router.post("/auth/login", limit, async (req, res) => {
+  const input = z
+    .object({
+      login: z.string().trim().min(1).max(255),
+      password: z
+        .string()
+        .min(1)
+        .max(200)
+        .refine((v) => Buffer.byteLength(v) <= 72),
+    })
+    .parse(req.body);
+  const user = await db.user.findFirst({
+    where: {
+      OR: [{ username: input.login }, { email: input.login.toLowerCase() }],
+    },
+    include: { role_ref: { select: { name: true } } },
+  });
+  const valid = await bcrypt.compare(
+    input.password,
+    user?.password_hash ?? dummyHash,
+  );
+  if (!user || !valid) fail(401, "Неверный логин или пароль");
+  if (user.account_status === "banned") {
+    const stillBanned = await refreshExpiredBan(user.user_id);
+    if (stillBanned) fail(403, "Аккаунт заблокирован");
+    user.account_status = "active";
+  }
+  if (user.account_status === "deleted") fail(401, "Неверный логин или пароль");
+  const session = await db.userSession.create({
+    data: { user_id: user.user_id },
+  });
+  setSession(res, user.user_id, session.token);
+  const { password_hash, email, role_id, ...safe } = user;
+  res.json(safe);
+});
+router.use(["/me", "/auth/logout"], auth);
+router.get("/me", async (req, res) =>
+  res.json(
+    await db.user.findUniqueOrThrow({
+      where: { user_id: (req as AuthRequest).uid },
+      select: fullUser,
+    }),
+  ),
+);
+router.post("/auth/logout", async (req, res) => {
+  await db.userSession.update({
+    where: { token: (req as AuthRequest).sid },
+    data: { ended_at: new Date() },
+  });
+  res.clearCookie("session", cookieOptions).status(204).end();
+});
+router.patch("/me", async (req, res) => {
+  const input = z
+    .object({
+      username,
+      bio: z.string().trim().max(2000),
+      avatar_upload_id: z.string().uuid().nullable().optional(),
+    })
+    .parse(req.body);
+  const user = await serial(async (tx) => {
+    let avatar_url: string | null | undefined;
+    if (input.avatar_upload_id) {
+      await tx.$queryRaw`SELECT upload_id FROM forum_schema.upload WHERE upload_id=${input.avatar_upload_id}::uuid FOR UPDATE`;
+      const upload = await tx.upload.findUnique({
+        where: { upload_id: input.avatar_upload_id },
+      });
+      if (
+        !upload ||
+        upload.owner_id !== (req as AuthRequest).uid ||
+        !upload.file_type.startsWith("image/")
+      )
+        fail(400, "Выберите собственное изображение");
+      avatar_url = `/api/files/${upload.upload_id}`;
+    }
+    if (input.avatar_upload_id === null) avatar_url = null;
+    return tx.user.update({
+      where: { user_id: (req as AuthRequest).uid },
+      data: { username: input.username, bio: input.bio, avatar_url },
+      select: fullUser,
+    });
+  });
+  res.json(user);
+});
+router.get("/users/:id", async (req, res) => {
+  const { id } = await import("./core.js");
+  const user = await db.user.findFirst({
+    where: { user_id: id(req.params.id), account_status: "active" },
+    select: { ...publicUser, role_ref: { select: { name: true } } },
+  });
+  if (!user) fail(404, "Пользователь не найден");
+  res.json(user);
+});
