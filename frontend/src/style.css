@@ -2141,10 +2141,11 @@ h3 {
 .sidebar nav {
   display: flex;
   flex-direction: column;
-  gap: 24px;
+  gap: 4px;
 }
 .sidebar nav > a {
-  height: 44px;
+  height: 64px;
+  min-height: 64px;
   width: 88px;
   padding: 0;
   display: flex;
@@ -2171,7 +2172,7 @@ h3 {
   left: 0;
   top: 0;
   width: 3px;
-  height: 44px;
+  height: 100%;
   background: var(--theme-action, #222);
 }
 .sidebar nav > a:hover {
@@ -3001,7 +3002,7 @@ select[aria-invalid='true'] {
   }
   .sidebar nav > a {
     width: auto;
-    height: 48px;
+    height: 64px;
     min-width: 0;
     gap: 0;
     padding: 0;
