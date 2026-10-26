@@ -412,8 +412,7 @@ function App() {
   );
 }
 function Layout() {
-  const { user, setUser } = useContext(Auth),
-    toast = useContext(Toast),
+  const { user } = useContext(Auth),
     forumSettings = useContext(ForumSettingsContext),
     nav = useNavigate(),
     location = useLocation();
@@ -435,15 +434,6 @@ function Layout() {
       window.removeEventListener("notifications-updated", refresh);
     };
   }, []);
-  async function logout() {
-    try {
-      await api("/auth/logout", json("POST"));
-      setUser(null);
-      nav("/");
-    } catch (e) {
-      toast((e as Error).message);
-    }
-  }
   return (
     <>
       <header className="topbar">
@@ -508,13 +498,6 @@ function Layout() {
                   <Avatar user={user} />
                   <span>{user.username}</span>
                 </Link>
-                <button
-                  className="icon logout"
-                  onClick={logout}
-                  aria-label="Выйти из аккаунта"
-                >
-                  <Icon name="logout" />
-                </button>
               </>
             ) : (
               <>
@@ -2843,6 +2826,7 @@ function TopicPage() {
 }
 function Profile({ self = false }: { self?: boolean }) {
   const { user, setUser } = useContext(Auth),
+    nav = useNavigate(),
     { id } = useParams(),
     toast = useContext(Toast),
     [rev, setRev] = useState(0),
@@ -2851,6 +2835,7 @@ function Profile({ self = false }: { self?: boolean }) {
       self ? "/me" : "/users/" + id,
       rev,
     ),
+    [signingOut, setSigningOut] = useState(false),
     [editing, setEditing] = useState(false),
     [report, setReport] = useState(false),
     authored = useLoad<List<Topic>>(
@@ -2861,6 +2846,19 @@ function Profile({ self = false }: { self?: boolean }) {
             (profileParams.get("page") || "1")
         : "/topics?",
     );
+  async function logout() {
+    if (signingOut) return;
+    setSigningOut(true);
+    try {
+      await api("/auth/logout", json("POST"));
+      setUser(null);
+      nav("/", { replace: true });
+    } catch (e) {
+      toast((e as Error).message);
+    } finally {
+      setSigningOut(false);
+    }
+  }
   if (loading) return <Loading />;
   if (error) return <ErrorBox error={error} />;
   if (!data) return null;
@@ -2869,6 +2867,12 @@ function Profile({ self = false }: { self?: boolean }) {
     <>
       <div className="page-heading">
         <h1>{mine ? "Мой профиль" : "Профиль игрока"}</h1>
+        {mine && (
+          <button type="button" className="secondary" onClick={logout} disabled={signingOut} aria-label="Выйти из аккаунта">
+            <Icon name="logout" />
+            {signingOut ? "Выходим…" : "Выйти из аккаунта"}
+          </button>
+        )}
       </div>
       <section className="panel profile-card">
         <Avatar user={data} size="large" />
