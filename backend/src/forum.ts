@@ -23,6 +23,7 @@ import {
 } from "./core.js";
 import { rejectBannedContent } from "./moderation.js";
 import { minecraftVersions, validMinecraftVersion } from "./minecraft-versions.js";
+import { emojiCatalog, isAllowedReaction } from "./emojis.js";
 export const router = Router();
 const uid = (req: unknown) => (req as AuthRequest).uid;
 const live: Prisma.TopicWhereInput = {
@@ -484,18 +485,13 @@ router.delete("/attachments/:id", auth, async (req, res) => {
   });
   res.status(204).end();
 });
-const emojis = [
-  "\uD83D\uDC4D",
-  "\u2764\uFE0F",
-  "\uD83D\uDE02",
-  "\uD83D\uDD25",
-  "\uD83C\uDF89",
-  "\uD83D\uDE2E",
-  "\uD83D\uDC4E",
-] as const;
+router.get("/emoji-catalog", (_req, res) => {
+  res.setHeader("Cache-Control", "public, max-age=3600");
+  res.json(emojiCatalog);
+});
 router.post("/messages/:id/reactions", auth, async (req, res) => {
   const message_id = id(req.params.id),
-    emoji = z.enum(emojis).parse(req.body.emoji);
+    emoji = z.string().max(32).refine(isAllowedReaction, "Выберите эмодзи из списка реакций").parse(req.body.emoji);
   const active = await serial(async (tx) => {
     const m = await tx.message.findUnique({ where: { message_id } });
     if (!m || m.status !== "visible") fail(404, "Сообщение не найдено");

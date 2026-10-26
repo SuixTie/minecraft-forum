@@ -45,6 +45,7 @@ import { emptyDraft, readDraft, type TopicDraft } from "./topic-draft";
 const AdminPanel = lazy(() => import("./staff").then((m) => ({ default: m.AdminPanel })));
 const ModerationPanel = lazy(() => import("./staff").then((m) => ({ default: m.ModerationPanel })));
 const SupportDesk = lazy(() => import("./support").then((m) => ({ default: m.SupportDesk })));
+const EmojiPicker = lazy(() => import("./emoji-picker"));
 const Auth = createContext<{
   user: User | null;
   setUser: (user: User | null) => void;
@@ -1409,19 +1410,28 @@ function Modal({
   title,
   children,
   onClose,
+  className,
 }: {
   title: string;
   children: React.ReactNode;
   onClose: () => void;
+  className?: string;
 }) {
   const ref = useRef<HTMLDialogElement>(null);
   useEffect(() => {
-    ref.current?.showModal();
-    return () => ref.current?.close();
+    const dialog = ref.current;
+    const previousFocus = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+    dialog?.showModal();
+    return () => {
+      dialog?.close();
+      if (previousFocus?.isConnected) previousFocus.focus({ preventScroll: true });
+    };
   }, []);
   return (
     <dialog
       ref={ref}
+      aria-label={title}
+      className={className}
       onCancel={onClose}
       onClick={(e) => {
         if (e.target === e.currentTarget) onClose();
@@ -2232,27 +2242,17 @@ function MessageCard({
                   </button>
                 )}
                 {user && showEmoji && (
-                  <div className="emoji-picker">
-                    {["👍", "❤️", "😂", "🔥", "🎉", "😮", "👎"].map((emoji) => (
-                      <button
-                        className="icon"
-                        disabled={busy}
-                        key={emoji}
-                        aria-label={"Реакция " + emoji}
-                        onClick={() => {
-                          setShowEmoji(false);
-                          action(() =>
-                            api(
-                              "/messages/" + message.message_id + "/reactions",
-                              json("POST", { emoji }),
-                            ),
-                          );
-                        }}
-                      >
-                        {emoji}
-                      </button>
-                    ))}
-                  </div>
+                  <Modal title="Добавить реакцию" className="emoji-dialog" onClose={() => setShowEmoji(false)}>
+                    <Suspense fallback={<p role="status">Загрузка эмодзи…</p>}>
+                      <EmojiPicker busy={busy} onSelect={(emoji) => {
+                        setShowEmoji(false);
+                        action(() => api(
+                          "/messages/" + message.message_id + "/reactions",
+                          json("POST", { emoji }),
+                        ));
+                      }} />
+                    </Suspense>
+                  </Modal>
                 )}
               </div>
               <div className="button-row">

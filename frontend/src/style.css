@@ -1065,18 +1065,6 @@ legend {
   border-color: var(--theme-control-border, #797979);
   background: var(--theme-soft, #eeeeee);
 }
-.emoji-picker {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 2px;
-  padding: 6px;
-  max-width: 270px;
-  background: var(--theme-canvas, white);
-  border: 1px solid var(--border);
-  border-radius: 6px;
-  box-shadow: 0 5px 20px #3737371a;
-  z-index: 3;
-}
 .reply-context {
   font-size: 14px;
   color: var(--theme-muted, #767676);
@@ -2628,12 +2616,6 @@ main#main {
   background: var(--theme-soft, #eee);
   border-color: var(--theme-control-border, #303030);
 }
-.emoji-picker {
-  border-color: var(--theme-line, #ddd);
-  background: var(--theme-canvas, #fff);
-  border-radius: 3px;
-  z-index: 15;
-}
 .reply-context {
   color: var(--theme-muted, #737373);
   border-color: var(--theme-line, #ccc);
@@ -3250,10 +3232,6 @@ select[aria-invalid='true'] {
   }
   .message-actions .text-button {
     font-size: 14px;
-  }
-  .emoji-picker {
-    max-width: 260px;
-    left: 0;
   }
   .message-menu[open] > div {
     right: 0;
@@ -4129,4 +4107,24 @@ form.staff-card > label {
 }
 :root[data-theme="dark"] .primary:hover:not(:disabled) {
   --theme-action: #444444;
+}
+
+/* Complete Unicode reaction browser, loaded only when opened. */
+dialog.emoji-dialog { width: min(620px, calc(100vw - 32px)); max-height: calc(100dvh - 32px); }
+.emoji-browser, .emoji-browser > *, .emoji-browser-controls > * { min-width: 0; }
+.emoji-browser label { margin: 0 0 12px; }
+.emoji-browser-controls { display: grid; grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr); gap: 12px; }
+.emoji-browser select, .emoji-browser input { width: 100%; min-width: 0; }
+.emoji-result-count { margin: 0 0 10px; font-size: 13px; }
+.emoji-results { max-height: min(340px, 40dvh); overflow-y: auto; overscroll-behavior: contain; scrollbar-gutter: stable; padding: 4px; }
+.emoji-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(44px, 1fr)); gap: 4px; }
+.emoji-choice { min-width: 44px; min-height: 44px; padding: 4px; border-radius: 4px; font-size: 26px; line-height: 1.2; color: var(--theme-text, #303030); background: var(--theme-canvas, #fff); font-family: 'Noto Color Emoji', 'Apple Color Emoji', 'Segoe UI Emoji', sans-serif; }
+.emoji-choice:hover:not(:disabled) { background: var(--theme-raised, #eee); }
+.emoji-choice:focus-visible { outline-offset: 0; }
+.emoji-more { width: 100%; margin-top: 12px; }
+.emoji-note { font-size: 12px; line-height: 1.5; margin: 14px 0 0; }
+@media (max-width: 420px) {
+  dialog.emoji-dialog { padding: 16px; }
+  .emoji-browser-controls { gap: 8px; }
+  .emoji-browser select { padding-left: 8px; padding-right: 4px; font-size: 13px; }
 }

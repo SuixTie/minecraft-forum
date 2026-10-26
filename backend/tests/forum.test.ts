@@ -223,6 +223,18 @@ test('Reactions toggle and cannot duplicate', async () => {
   await post(a, `/messages/${reply}/reactions`, { emoji: '🔥' }).expect(200, { active: false });
   await post(a, `/messages/${reply}/reactions`, { emoji: '<script>' }).expect(400);
 });
+test('Full emoji catalog is public; compound reactions survive database round trips and toggle off', async () => {
+  const catalog = await request(app).get('/api/emoji-catalog').expect(200);
+  assert.equal(catalog.body.entries.length, 3963);
+  assert.match(catalog.headers['cache-control'], /max-age/);
+  for (const emoji of ['🇷🇺', '1️⃣', '👩🏿‍🚀', '🏳️‍🌈', '👩🏻‍❤️‍💋‍👨🏽']) {
+    await post(a, `/messages/${reply}/reactions`, { emoji }).expect(200, { active: true });
+    const row = await db.reaction.findFirstOrThrow({ where: { message_id: reply, emoji } });
+    assert.equal(row.emoji, emoji);
+    await post(a, `/messages/${reply}/reactions`, { emoji }).expect(200, { active: false });
+  }
+  await post(a, `/messages/${reply}/reactions`, { emoji: '😀😀' }).expect(400);
+});
 test('Files validate content, are owned, and can only be claimed once', async () => {
   await a
     .post('/api/uploads')
