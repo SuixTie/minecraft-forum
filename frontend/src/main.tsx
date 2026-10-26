@@ -1379,7 +1379,7 @@ function SearchPage() {
             </Empty>
           )
         )}
-        {data && (
+        {q.trim() && data && (
           <Pages
             {...data}
             onChange={(page) => {
