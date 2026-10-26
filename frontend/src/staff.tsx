@@ -465,7 +465,7 @@ export function ModerationPanel() {
                 }
                 onClick={() => setPage((p) => p + 1)}
               >
-                Вперёд →
+                Вперёд
               </button>
             </div>
           )}
@@ -595,7 +595,7 @@ export function ModerationPanel() {
                 disabled={page >= pageCount(users.total, users.pageSize)}
                 onClick={() => setPage((p) => p + 1)}
               >
-                Вперёд →
+                Вперёд
               </button>
             </div>
           )}
@@ -697,7 +697,7 @@ export function ModerationPanel() {
                 disabled={page >= pageCount(content.total, content.pageSize)}
                 onClick={() => setPage((p) => p + 1)}
               >
-                Вперёд →
+                Вперёд
               </button>
             </div>
           )}
@@ -758,7 +758,7 @@ export function ModerationPanel() {
                 disabled={page >= pageCount(events.total, events.pageSize)}
                 onClick={() => setPage((p) => p + 1)}
               >
-                Вперёд →
+                Вперёд
               </button>
             </div>
           )}
@@ -1244,7 +1244,7 @@ export function AdminPanel() {
                 }
                 onClick={() => setPage((p) => p + 1)}
               >
-                Вперёд →
+                Вперёд
               </button>
             </div>
           )}

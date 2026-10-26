@@ -332,7 +332,7 @@ function Pages({
         disabled={page >= max}
         onClick={() => onChange(page + 1)}
       >
-        →
+        Вперёд
       </button>
     </nav>
   ) : null;
@@ -477,7 +477,7 @@ function Layout() {
               maxLength={200}
             />
             <button className="icon" aria-label="Найти">
-              →
+              <Icon name="search" />
             </button>
           </form>
           <div className="header-actions">
@@ -831,7 +831,7 @@ function AuthScreen() {
             </>
           )}
           <button disabled={busy} className="primary wide">
-            {busy ? "Подождите…" : register ? "Создать аккаунт →" : "Войти →"}
+            {busy ? "Подождите…" : register ? "Создать аккаунт" : "Войти"}
           </button>
         </form>
         {forumSettings.registration_enabled ? (
@@ -1031,7 +1031,6 @@ function HomePage() {
               <h2>{title}</h2>
               <p>{description}</p>
             </div>
-            <span aria-hidden="true">→</span>
           </Link>
         ))}
       </section>
@@ -1045,7 +1044,7 @@ function HomePage() {
           .map((t) => <TopicRow key={t.topic_id} topic={t} />)
       )}
       <Link className="text-button" to="/forum">
-        Все обсуждения →
+        Все обсуждения
       </Link>
     </>
   );
@@ -1109,7 +1108,7 @@ function SettingsPage() {
             <Avatar user={user!} size="large" />
             <h2>Ваш профиль</h2>
             <Link className="text-button" to="/profile">
-              Открыть профиль →
+              Открыть профиль
             </Link>
           </section>
           <section className="panel padded">
@@ -1119,7 +1118,7 @@ function SettingsPage() {
               Ответы на ваши сообщения также создают уведомления.
             </p>
             <Link className="text-button" to="/notifications">
-              Открыть уведомления →
+              Открыть уведомления
             </Link>
           </section>
         </aside>
@@ -1742,7 +1741,7 @@ function Editor({
             </button>
           )}
           <button disabled={busy || uploading} className="primary">
-            {busy ? "Отправляем…" : submitLabel + " →"}
+            {busy ? "Отправляем…" : submitLabel}
           </button>
         </div>
       </div>
@@ -2827,7 +2826,7 @@ function TopicPage() {
             {topic.game_version ? " · " + topic.game_version : ""}
           </p>
           <Link className="text-button" to={user ? "/new" : "/auth"}>
-            {user ? "Создать тему →" : "Войти, чтобы создать тему →"}
+            {user ? "Создать тему" : "Войти, чтобы создать тему"}
           </Link>
         </aside>
       </div>
@@ -3250,12 +3249,12 @@ function Help() {
         </p>
         {help && (
           <Link className="secondary" to={"/category/" + help.category_id}>
-            Открыть раздел помощи →
+            Открыть раздел помощи
           </Link>
         )}
         <h2>Служба поддержки</h2>
         <p>Для технических вопросов отправьте личное обращение сотрудникам. Ответы доступны в истории обращений; пароли и коды входа прикладывать нельзя.</p>
-        <Link className="secondary" to="/support">Обратиться в поддержку →</Link>
+        <Link className="secondary" to="/support">Обратиться в поддержку</Link>
         <p className="muted">Автоматическое восстановление пароля и email-рассылка не предусмотрены.</p>
       </section>
     </>

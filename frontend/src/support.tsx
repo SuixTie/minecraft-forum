@@ -370,7 +370,7 @@ export function SupportDesk({ staff = false }: { staff?: boolean }) {
             disabled={page * data.pageSize >= data.total}
             onClick={() => setPage((v) => v + 1)}
           >
-            Вперёд →
+            Вперёд
           </button>
         </div>
       )}
