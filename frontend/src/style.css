@@ -4115,3 +4115,7 @@ form.staff-card > label {
 :root[data-theme="dark"] .tag[style] {
   --tag-text: color-mix(in srgb, var(--tag-color) 35%, white 65%);
 }
+
+.version-hint { margin: 8px 0 0; font-size: 12px; line-height: 1.5; }
+.topic-version-field { margin-bottom: 24px; }
+.topic-version-field label { margin-bottom: 0; }

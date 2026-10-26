@@ -118,6 +118,26 @@ test('Login validates credentials and accepts normalised email', async () => {
   );
   await c.get('/api/me').expect(200);
 });
+test('Catalog exposes two version lists and rejects invalid or wrong-edition versions before saving', async () => {
+  const catalog = await request(app).get('/api/catalog').expect(200);
+  assert.ok(catalog.body.gameVersions.Java.some((v: { id: string }) => v.id === '1.21.4'));
+  assert.ok(catalog.body.gameVersions.Bedrock.some((v: { id: string }) => v.id === '1.21.40'));
+  const count = await db.topic.count();
+  for (const [edition, game_version] of [['Java', '1.21.40'], ['Bedrock', '1.21.4'], ['Java', '99.99.99'], ['Bedrock', '1.21.999']]) {
+    const result = await post(a, '/topics', { title: 'Проверка версии', body: 'Текст проверки', category_id: category, edition, game_version }).expect(400);
+    assert.match(result.body.error, /Неизвестная версия/);
+  }
+  assert.equal(await db.topic.count(), count);
+  await request(app).get('/api/topics?edition=Java&version=1.21.40').expect(400);
+  await request(app).get('/api/topics?edition=Bedrock&version=1.21.40').expect(200);
+  await request(app).get('/api/topics?version=1.21.40').expect(200);
+  const valid = await post(a, '/topics', { title: 'Проверка Bedrock', body: 'Версия из правильного списка', category_id: category, edition: 'Bedrock', game_version: '1.21.40' }).expect(201);
+  const saved = await db.topic.findUniqueOrThrow({ where: { topic_id: valid.body.topic_id } });
+  assert.equal(saved.edition, 'Bedrock');
+  assert.equal(saved.game_version, '1.21.40');
+  await db.message.deleteMany({ where: { topic_id: saved.topic_id } });
+  await db.topic.delete({ where: { topic_id: saved.topic_id } });
+});
 test('Create topic atomically with initial message and multiple tags', async () => {
   const r = await post(a, '/topics', {
     title: 'Как построить ферму?',

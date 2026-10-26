@@ -40,6 +40,7 @@ import type {
 import "./style.css";
 import { AppearanceSettings, initializeTheme } from "./theme";
 import { noun } from "./russian";
+import { emptyGameVersions, versionList, VersionOptions, type GameVersions } from "./minecraft-versions";
 import { emptyDraft, readDraft, type TopicDraft } from "./topic-draft";
 const AdminPanel = lazy(() => import("./staff").then((m) => ({ default: m.AdminPanel })));
 const ModerationPanel = lazy(() => import("./staff").then((m) => ({ default: m.ModerationPanel })));
@@ -52,9 +53,11 @@ const Auth = createContext<{
   setUser: () => {},
 });
 const Toast = createContext<(message: string) => void>(() => {});
-const Catalog = createContext<{ categories: Category[]; tags: Tag[] }>({
+type ForumCatalog = { categories: Category[]; tags: Tag[]; gameVersions: GameVersions };
+const Catalog = createContext<ForumCatalog>({
   categories: [],
   tags: [],
+  gameVersions: emptyGameVersions,
 });
 const defaultForumSettings: ForumSettings = {
   registration_enabled: true,
@@ -343,9 +346,10 @@ function App() {
   const [user, setUser] = useState<User | null>(null),
     [ready, setReady] = useState(false),
     [toast, setToast] = useState(""),
-    [catalog, setCatalog] = useState<{ categories: Category[]; tags: Tag[] }>({
+    [catalog, setCatalog] = useState<ForumCatalog>({
       categories: [],
       tags: [],
+      gameVersions: emptyGameVersions,
     }),
     [forumSettings, setForumSettings] =
       useState<ForumSettings>(defaultForumSettings);
@@ -900,7 +904,7 @@ function Filters({
   setParams: (p: URLSearchParams) => void;
   showCategory?: boolean;
 }) {
-  const { categories, tags } = useContext(Catalog);
+  const { categories, tags, gameVersions } = useContext(Catalog);
   function update(key: string, value: string) {
     const p = new URLSearchParams(params);
     value ? p.set(key, value) : p.delete(key);
@@ -943,7 +947,14 @@ function Filters({
         <span className="sr-only">Издание Minecraft</span>
         <select
           value={params.get("edition") || ""}
-          onChange={(e) => update("edition", e.target.value)}
+          onChange={(e) => {
+            const next = e.target.value;
+            const p = new URLSearchParams(params);
+            next ? p.set("edition", next) : p.delete("edition");
+            if (!versionList(gameVersions, next).some(v => v.id === p.get("version"))) p.delete("version");
+            p.delete("page");
+            setParams(p);
+          }}
         >
           <option value="">Все издания</option>
           <option>Java</option>
@@ -952,16 +963,15 @@ function Filters({
       </label>
       <label className="version-filter">
         <span className="sr-only">Версия Minecraft</span>
-        <input
-          placeholder="Версия, например 1.21"
-          maxLength={20}
-          defaultValue={params.get("version") || ""}
-          key={params.get("version") || ""}
-          onBlur={(e) => update("version", e.target.value.trim())}
-          onKeyDown={(e) => {
-            if (e.key === "Enter") e.currentTarget.blur();
-          }}
-        />
+        <select
+          aria-label="Версия Minecraft"
+          value={params.get("version") || ""}
+          onChange={(e) => update("version", e.target.value)}
+          disabled={!gameVersions.updatedAt}
+        >
+          <option value="">Все версии</option>
+          <VersionOptions versions={versionList(gameVersions, params.get("edition") || "")} />
+        </select>
       </label>
       {params.size > 0 && (
         <button
@@ -1808,7 +1818,7 @@ function AttachmentLink({
   );
 }
 function NewTopic() {
-  const { categories, tags } = useContext(Catalog),
+  const { categories, tags, gameVersions } = useContext(Catalog),
     { user } = useContext(Auth),
     [params] = useSearchParams(),
     nav = useNavigate();
@@ -1821,8 +1831,11 @@ function NewTopic() {
     [editorRevision, setEditorRevision] = useState(0);
   const completed = useRef(false),
     titleInput = useRef<HTMLInputElement>(null),
-    categoryInput = useRef<HTMLSelectElement>(null);
+    categoryInput = useRef<HTMLSelectElement>(null),
+    versionInput = useRef<HTMLSelectElement>(null);
   const { title, category, edition, version, selected } = draft;
+  const versions = versionList(gameVersions, edition);
+  const invalidVersion = !!version && !!gameVersions.updatedAt && !versions.some(v => v.id === version);
   const update = (value: Partial<TopicDraft>) =>
     setDraft((old) => ({ ...old, ...value }));
   const saveEditor = useCallback((body: string, uploads: Upload[]) => {
@@ -1852,6 +1865,10 @@ function NewTopic() {
     }
     if (!category) {
       categoryInput.current?.focus();
+      return false;
+    }
+    if (invalidVersion || (!!version && !gameVersions.updatedAt)) {
+      versionInput.current?.focus();
       return false;
     }
     return true;
@@ -1964,21 +1981,36 @@ function NewTopic() {
             Издание
             <select
               value={edition}
-              onChange={(e) => update({ edition: e.target.value })}
+              onChange={(e) => update({ edition: e.target.value, version: "" })}
             >
               <option>Java</option>
               <option>Bedrock</option>
             </select>
           </label>
-          <label>
-            Версия Minecraft
-            <input
-              maxLength={20}
-              value={version}
-              onChange={(e) => update({ version: e.target.value })}
-              placeholder="Например, 1.21.1"
-            />
-          </label>
+          <div className="topic-version-field">
+            <label>
+              Версия Minecraft
+              <select
+                ref={versionInput}
+                aria-label="Версия Minecraft"
+                value={version}
+                onChange={(e) => update({ version: e.target.value })}
+                disabled={!gameVersions.updatedAt}
+                aria-invalid={invalidVersion || undefined}
+                aria-describedby={invalidVersion ? "topic-version-error" : "topic-version-hint"}
+              >
+                <option value="">Не указана</option>
+                {invalidVersion && <option value={version} disabled>Недопустимая версия: {version}</option>}
+                <VersionOptions versions={versions} />
+              </select>
+            </label>
+            <p id="topic-version-hint" className="version-hint muted">
+              {gameVersions.updatedAt ? `Только версии ${edition}. При смене издания выберите версию заново.` : "Загрузка списка версий…"}
+            </p>
+            {invalidVersion && <p id="topic-version-error" className="field-error" role="alert">
+              Такой версии нет в списке {edition}. Выберите другую или «Не указана».
+            </p>}
+          </div>
         </div>
         <fieldset>
           <legend>

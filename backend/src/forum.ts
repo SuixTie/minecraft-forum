@@ -22,6 +22,7 @@ import {
   type AuthRequest,
 } from "./core.js";
 import { rejectBannedContent } from "./moderation.js";
+import { minecraftVersions, validMinecraftVersion } from "./minecraft-versions.js";
 export const router = Router();
 const uid = (req: unknown) => (req as AuthRequest).uid;
 const live: Prisma.TopicWhereInput = {
@@ -33,7 +34,9 @@ function filters(q: Record<string, unknown>): Prisma.TopicWhereInput {
   const edition = q.edition
     ? z.enum(["Java", "Bedrock"]).parse(q.edition)
     : undefined;
-  const version = q.version ? z.string().max(20).parse(q.version) : undefined;
+  const version = q.version ? z.string().trim().max(20).parse(q.version) : undefined;
+  if (version && !validMinecraftVersion(edition, version))
+    fail(400, `Неизвестная версия Minecraft${edition ? " " + edition : ""}. Выберите версию из списка`);
   return {
     ...live,
     category_id: category,
@@ -53,7 +56,7 @@ router.get("/catalog", async (_req, res) => {
     }),
     db.tag.findMany({ orderBy: { name: "asc" } }),
   ]);
-  res.json({ categories, tags });
+  res.json({ categories, tags, gameVersions: minecraftVersions });
 });
 router.get("/public-settings", async (_req, res) => {
   const settings = await currentForumSettings();
@@ -186,6 +189,8 @@ router.post("/topics", auth, async (req, res) => {
       edition: z.enum(["Java", "Bedrock"]),
     })
     .parse(req.body);
+  if (!validMinecraftVersion(input.edition, input.game_version))
+    fail(400, `Неизвестная версия Minecraft ${input.edition}. Выберите версию из списка`);
   // Auto-moderation
   await rejectBannedContent([input.title, input.body], uid(req));
   const settings = await currentForumSettings();
