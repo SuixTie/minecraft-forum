@@ -29,6 +29,9 @@ model User {
   avatar_url String? 
   bio String? 
   role_ref Role? @relation("users_role_id", fields: [role_id], references: [role_id], onDelete: SetNull)
+  support_requests SupportTicket[] @relation("support_requester")
+  support_answers SupportTicket[] @relation("support_responder")
+  daily_activity_links DailyActivity[]
   user_session_user_id_links UserSession[] @relation("user_session_user_id")
   topic_author_id_links Topic[] @relation("topic_author_id")
   message_author_id_links Message[] @relation("message_author_id")
@@ -293,6 +296,7 @@ model Upload {
   storage_path String 
   created_at DateTime @default(now()) @db.Timestamptz(6)
   claimed_at DateTime? @db.Timestamptz(6)
+  support_attachments SupportAttachment[]
   content UploadContent?
   attachment_upload_id_links Attachment[] @relation("attachment_upload_id")
   owner_ref User @relation("upload_owner_id", fields: [owner_id], references: [user_id], onDelete: Cascade)
@@ -310,6 +314,7 @@ model UploadContent {
 }
 
 model ForumSettings {
+  activity_tracking_started_at DateTime @default(now()) @db.Timestamptz(6)
   setting_id Int @id @default(1)
   registration_enabled Boolean @default(true)
   allowed_file_types String[] @default(["image/png", "image/jpeg", "image/gif", "image/webp", "application/pdf", "application/zip", "text/plain"])
@@ -317,5 +322,46 @@ model ForumSettings {
   max_attachments_per_message Int @default(5)
   updated_at DateTime @updatedAt @db.Timestamptz(6)
   @@map("forum_settings")
+  @@schema("forum_schema")
+}
+
+model DailyActivity {
+  user_id Int
+  day DateTime @db.Date
+  user_ref User @relation(fields: [user_id], references: [user_id], onDelete: Cascade)
+  @@id([user_id, day])
+  @@index([day])
+  @@map("daily_activity")
+  @@schema("forum_schema")
+}
+
+model SupportTicket {
+  ticket_id Int @id @default(autoincrement())
+  requester_id Int
+  kind String @db.VarChar(20)
+  contact_email String @db.VarChar(255)
+  subject String @db.VarChar(200)
+  body String
+  status String @default("open") @db.VarChar(20)
+  answer String?
+  answered_by Int?
+  consent_at DateTime @default(now()) @db.Timestamptz(6)
+  created_at DateTime @default(now()) @db.Timestamptz(6)
+  updated_at DateTime @default(now()) @updatedAt @db.Timestamptz(6)
+  requester User @relation("support_requester", fields: [requester_id], references: [user_id], onDelete: Restrict)
+  responder User? @relation("support_responder", fields: [answered_by], references: [user_id], onDelete: SetNull)
+  attachments SupportAttachment[]
+  @@index([requester_id, created_at])
+  @@index([status, created_at])
+  @@map("support_ticket")
+  @@schema("forum_schema")
+}
+model SupportAttachment {
+  ticket_id Int
+  upload_id String @db.Uuid
+  ticket_ref SupportTicket @relation(fields: [ticket_id], references: [ticket_id], onDelete: Cascade)
+  upload_ref Upload @relation(fields: [upload_id], references: [upload_id], onDelete: Restrict)
+  @@id([ticket_id, upload_id])
+  @@map("support_attachment")
   @@schema("forum_schema")
 }

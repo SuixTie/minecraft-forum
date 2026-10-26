@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
+import { SupportDesk } from "./support";
 import { api, json } from "./api";
 import type { Category, ForumSettings, List, Tag, User } from "./types";
 
@@ -28,6 +29,15 @@ type Complaint = {
   } | null;
   target_user_ref: Pick<User, "user_id" | "username"> | null;
 };
+type ReviewContent = {
+  topic_id: number;
+  message_id?: number;
+  title?: string;
+  body?: string;
+  status: string;
+  created_at: string;
+  author_ref: Pick<User, "user_id" | "username">;
+};
 type ModEvent = {
   event_id: number;
   action: string;
@@ -44,7 +54,7 @@ type Stats = {
   complaints: number;
   bannedUsers: number;
 };
-type Activity = { day: string; count: number };
+type Activity = { day: string; count: number | null };
 const fmt = (value?: string | null) =>
   value ? new Date(value).toLocaleString("ru-RU") : "—";
 const roleLabels: Record<string, string> = {
@@ -104,6 +114,9 @@ export function ModerationPanel() {
   const [complaints, setComplaints] = useState<List<Complaint> | null>(null);
   const [users, setUsers] = useState<List<StaffUser> | null>(null);
   const [events, setEvents] = useState<List<ModEvent> | null>(null);
+  const [content, setContent] = useState<List<ReviewContent> | null>(null);
+  const [contentType, setContentType] = useState("topics");
+  const [contentStatus, setContentStatus] = useState("hidden");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [revision, setRevision] = useState(0);
@@ -119,32 +132,41 @@ export function ModerationPanel() {
       page: String(page),
       q: appliedQuery,
     });
-    Promise.all([
-      api<List<Complaint>>("/mod/complaints?" + params),
-      api<List<StaffUser>>("/mod/users?" + usersParams),
-      api<List<ModEvent>>("/mod/events?page=1"),
-    ])
-      .then(([c, u, e]) => {
-        if (!alive) return;
-        setComplaints(c);
-        setUsers(u);
-        setEvents(e);
-      })
-      .catch((e) => alive && setError((e as Error).message));
+    const load =
+      tab === "complaints"
+        ? api<List<Complaint>>("/mod/complaints?" + params).then((v) => {
+            if (alive) setComplaints(v);
+          })
+        : tab === "users"
+          ? api<List<StaffUser>>("/mod/users?" + usersParams).then((v) => {
+              if (alive) setUsers(v);
+            })
+          : tab === "content"
+            ? api<List<ReviewContent>>(
+                `/mod/content?page=${page}&type=${contentType}&status=${contentStatus}`,
+              ).then((v) => {
+                if (alive) setContent(v);
+              })
+            : api<List<ModEvent>>(`/mod/events?page=${page}`).then((v) => {
+                if (alive) setEvents(v);
+              });
+    load.catch((e) => alive && setError((e as Error).message));
     return () => {
       alive = false;
     };
-  }, [page, status, appliedQuery, revision]);
+  }, [tab, page, status, appliedQuery, revision, contentType, contentStatus]);
 
   async function act(fn: () => Promise<unknown>) {
-    if (busy) return;
+    if (busy) return false;
     setBusy(true);
     setError("");
     try {
       await fn();
       setRevision((v) => v + 1);
+      return true;
     } catch (e) {
       setError((e as Error).message);
+      return false;
     } finally {
       setBusy(false);
     }
@@ -189,14 +211,16 @@ export function ModerationPanel() {
     e.preventDefault();
     if (!banTarget) return;
     const duration_days = duration === "permanent" ? null : Number(duration);
-    await act(() =>
+    const saved = await act(() =>
       api(
         `/mod/users/${banTarget.user_id}/ban`,
         json("POST", { reason: banReason, duration_days }),
       ),
     );
-    setBanTarget(null);
-    setBanReason("");
+    if (saved) {
+      setBanTarget(null);
+      setBanReason("");
+    }
   }
   async function toggleBan(user: StaffUser) {
     if (user.account_status === "banned") {
@@ -232,6 +256,8 @@ export function ModerationPanel() {
         }}
         items={[
           ["complaints", "Жалобы"],
+          ["content", "Скрытые материалы"],
+          ["support", "Поддержка"],
           ["users", "Пользователи"],
           ["events", "Журнал"],
         ]}
@@ -379,6 +405,13 @@ export function ModerationPanel() {
                   )}
                   {c.status === "pending" && (
                     <>
+                      <button
+                        className="secondary"
+                        disabled={busy}
+                        onClick={() => review(c, "reviewed")}
+                      >
+                        Взять на рассмотрение
+                      </button>
                       <button
                         className="primary"
                         disabled={busy}
@@ -568,6 +601,108 @@ export function ModerationPanel() {
           )}
         </section>
       )}
+      {tab === "support" && <SupportDesk staff />}
+      {tab === "content" && (
+        <section className="staff-section">
+          <div className="staff-toolbar">
+            <label>
+              Материал
+              <select
+                value={contentType}
+                onChange={(e) => {
+                  setContentType(e.target.value);
+                  setPage(1);
+                }}
+              >
+                <option value="topics">Темы</option>
+                <option value="messages">Сообщения</option>
+              </select>
+            </label>
+            <label>
+              Статус
+              <select
+                value={contentStatus}
+                onChange={(e) => {
+                  setContentStatus(e.target.value);
+                  setPage(1);
+                }}
+              >
+                <option value="hidden">Скрытые</option>
+                <option value="deleted">Удалённые</option>
+              </select>
+            </label>
+          </div>
+          {content?.items.map((item) => (
+            <article
+              className="panel padded staff-card"
+              key={item.message_id ?? item.topic_id}
+            >
+              <h2>{item.title ?? `Сообщение #${item.message_id}`}</h2>
+              <p className="muted">
+                {item.author_ref.username} · {fmt(item.created_at)}
+              </p>
+              {item.body && (
+                <blockquote className="moderation-preview">
+                  {item.body}
+                </blockquote>
+              )}
+              <div className="button-row">
+                <Link
+                  to={`/topics/${item.topic_id}${item.message_id ? `?message=${item.message_id}` : ""}`}
+                >
+                  Открыть контекст
+                </Link>
+                <button
+                  className="primary"
+                  disabled={busy}
+                  onClick={() => {
+                    if (confirm("Восстановить материал в публичном доступе?"))
+                      void act(() =>
+                        api(
+                          `/mod/${item.message_id ? "messages" : "topics"}/${item.message_id ?? item.topic_id}/status`,
+                          json("PATCH", {
+                            status: item.message_id ? "visible" : "open",
+                            reason: "Проверено модератором",
+                          }),
+                        ),
+                      );
+                  }}
+                >
+                  Восстановить
+                </button>
+              </div>
+            </article>
+          ))}
+          {!content?.items.length && (
+            <div className="panel padded muted">
+              {content
+                ? "Материалов с таким статусом нет."
+                : "Загружаем материалы…"}
+            </div>
+          )}
+          {content && (
+            <div className="staff-pagination">
+              <button
+                className="secondary"
+                disabled={page <= 1}
+                onClick={() => setPage((p) => p - 1)}
+              >
+                ← Назад
+              </button>
+              <span>
+                Страница {page} из {pageCount(content.total, content.pageSize)}
+              </span>
+              <button
+                className="secondary"
+                disabled={page >= pageCount(content.total, content.pageSize)}
+                onClick={() => setPage((p) => p + 1)}
+              >
+                Вперёд →
+              </button>
+            </div>
+          )}
+        </section>
+      )}
       {tab === "events" && (
         <section className="staff-section">
           {events?.items.length ? (
@@ -604,6 +739,27 @@ export function ModerationPanel() {
           ) : (
             <div className="panel padded muted">
               {events ? "Журнал пока пуст." : "Загружаем журнал…"}
+            </div>
+          )}
+          {events && (
+            <div className="staff-pagination">
+              <button
+                className="secondary"
+                disabled={page <= 1}
+                onClick={() => setPage((p) => p - 1)}
+              >
+                ← Назад
+              </button>
+              <span>
+                Страница {page} из {pageCount(events.total, events.pageSize)}
+              </span>
+              <button
+                className="secondary"
+                disabled={page >= pageCount(events.total, events.pageSize)}
+                onClick={() => setPage((p) => p + 1)}
+              >
+                Вперёд →
+              </button>
             </div>
           )}
         </section>
@@ -668,42 +824,47 @@ export function AdminPanel() {
     };
   }, [revision, page, appliedQuery]);
   async function act(fn: () => Promise<unknown>) {
-    if (busy) return;
+    if (busy) return false;
     setBusy(true);
     setError("");
     try {
       await fn();
       setRevision((v) => v + 1);
+      window.dispatchEvent(new Event("forum-catalog-updated"));
+      return true;
     } catch (e) {
       setError((e as Error).message);
+      return false;
     } finally {
       setBusy(false);
     }
   }
   async function createCategory(e: React.FormEvent) {
     e.preventDefault();
-    await act(() =>
+    const saved = await act(() =>
       api(
         "/admin/categories",
         json("POST", { name: categoryName, description: categoryDescription }),
       ),
     );
-    setCategoryName("");
-    setCategoryDescription("");
+    if (saved) {
+      setCategoryName("");
+      setCategoryDescription("");
+    }
   }
   async function createTag(e: React.FormEvent) {
     e.preventDefault();
-    await act(() =>
+    const saved = await act(() =>
       api("/admin/tags", json("POST", { name: tagName, color: tagColor })),
     );
-    setTagName("");
+    if (saved) setTagName("");
   }
   async function addWord(e: React.FormEvent) {
     e.preventDefault();
-    await act(() =>
+    const saved = await act(() =>
       api("/admin/banned-words", json("POST", { word: newWord })),
     );
-    setNewWord("");
+    if (saved) setNewWord("");
   }
   async function setRole(u: StaffUser) {
     const role = roleDrafts[u.user_id] || u.role_ref?.name || "user";
@@ -732,7 +893,7 @@ export function AdminPanel() {
       api(`/admin/users/${u.user_id}/status`, json("PATCH", { status })),
     );
   }
-  const barMax = Math.max(1, ...activity.map((x) => x.count));
+  const barMax = Math.max(1, ...activity.map((x) => x.count ?? 0));
 
   return (
     <>
@@ -777,7 +938,8 @@ export function AdminPanel() {
           <section className="panel padded">
             <h2>Активные пользователи за текущий месяц</h2>
             <p className="muted">
-              Уникальные пользователи с активностью в сессии по дням.
+              Уникальные авторизованные пользователи по дням (UTC). Дни до
+              включения ежедневного учёта отмечены как недоступные в таблице.
             </p>
             <div
               className="activity-chart"
@@ -788,18 +950,37 @@ export function AdminPanel() {
                 <div
                   className="activity-bar-wrap"
                   key={x.day}
-                  title={`${x.day}: ${x.count}`}
+                  title={`${x.day}: ${x.count ?? "нет полных данных"}`}
                 >
                   <span
                     className="activity-bar"
                     style={{
-                      height: `${Math.max(4, (x.count / barMax) * 100)}%`,
+                      height: `${((x.count ?? 0) / barMax) * 160}px`,
                     }}
                   />
                   <small>{Number(x.day.slice(-2))}</small>
                 </div>
               ))}
             </div>
+            <details>
+              <summary>Данные графика по дням</summary>
+              <table>
+                <thead>
+                  <tr>
+                    <th>Дата (UTC)</th>
+                    <th>Пользователи</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {activity.map((x) => (
+                    <tr key={x.day}>
+                      <td>{x.day}</td>
+                      <td>{x.count ?? "Нет полных данных"}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </details>
           </section>
         </section>
       )}

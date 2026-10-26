@@ -9,7 +9,7 @@ try {
     data: { ended_at: new Date() },
   });
   const candidates = await db.upload.findMany({
-    where: { created_at: { lt: cutoff }, attachment_upload_id_links: { none: {} } },
+    where: { created_at: { lt: cutoff }, attachment_upload_id_links: { none: {} }, support_attachments: { none: {} } },
   });
   let removed = 0;
   for (const file of candidates) {
@@ -19,7 +19,7 @@ try {
       if (await tx.user.count({ where: { avatar_url: `/api/files/${file.upload_id}` } }))
         return false;
       const r = await tx.upload.deleteMany({
-        where: { upload_id: file.upload_id, attachment_upload_id_links: { none: {} } },
+        where: { upload_id: file.upload_id, attachment_upload_id_links: { none: {} }, support_attachments: { none: {} } },
       });
       return r.count > 0;
     });

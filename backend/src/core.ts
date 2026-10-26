@@ -94,57 +94,96 @@ export async function currentForumSettings() {
     update: {},
   });
 }
+export async function recordActivity(user_id: number, token?: string) {
+  const now = new Date();
+  const day = new Date(now.toISOString().slice(0, 10));
+  await db.$transaction([
+    db.dailyActivity.upsert({
+      where: { user_id_day: { user_id, day } },
+      create: { user_id, day },
+      update: {},
+    }),
+    ...(token
+      ? [
+          db.userSession.update({
+            where: { token },
+            data: { last_activity: now },
+          }),
+        ]
+      : []),
+  ]);
+}
+async function authenticate(req: Request) {
+  const claims = jwt.verify(req.cookies?.session ?? "", secret, {
+    algorithms: ["HS256"],
+    issuer: "minecraft-forum",
+    audience: "forum-web",
+  }) as jwt.JwtPayload;
+  const uid = id(claims.sub),
+    sid = z.uuid().parse(claims.jti);
+  const session = await db.userSession.findUnique({
+    where: { token: sid },
+    include: { user_ref: { select: { account_status: true } } },
+  });
+  if (!session || session.user_id !== uid) fail(401, "Войдите в аккаунт");
+  if (
+    session.user_ref.account_status === "banned" &&
+    (await refreshExpiredBan(uid))
+  )
+    fail(403, await activeBanNotice(uid));
+  if (session.ended_at) fail(401, "Войдите в аккаунт");
+  const current = await db.user.findUnique({
+    where: { user_id: uid },
+    select: { account_status: true },
+  });
+  if (current?.account_status !== "active") fail(401, "Войдите в аккаунт");
+  await recordActivity(uid, sid);
+  Object.assign(req, { uid, sid });
+}
 export async function optionalAuth(
   req: Request,
   res: Response,
   next: NextFunction,
 ) {
   if (!req.cookies?.session) return next();
-  return auth(req, res, next);
+  try {
+    await authenticate(req);
+    next();
+  } catch (e) {
+    if (
+      e instanceof HttpError ||
+      e instanceof jwt.JsonWebTokenError ||
+      e instanceof z.ZodError
+    ) {
+      res.clearCookie("session", cookieOptions);
+      next();
+    } else next(e);
+  }
 }
 export async function auth(req: Request, res: Response, next: NextFunction) {
   try {
-    const claims = jwt.verify(req.cookies.session ?? "", secret, {
-      algorithms: ["HS256"],
-      issuer: "minecraft-forum",
-      audience: "forum-web",
-    }) as jwt.JwtPayload;
-    const uid = id(claims.sub),
-      sid = z.uuid().parse(claims.jti);
-    const session = await db.userSession.findUnique({
-      where: { token: sid },
-      include: { user_ref: { select: { account_status: true } } },
-    });
-    if (!session || session.user_id !== uid) fail(401, "Войдите в аккаунт");
-    if (session.user_ref.account_status === "banned") {
-      const stillBanned = await refreshExpiredBan(uid);
-      if (stillBanned) fail(403, await activeBanNotice(uid));
-    }
-    if (session.ended_at) fail(401, "Войдите в аккаунт");
-    const currentUser = await db.user.findUnique({
-      where: { user_id: uid },
-      select: { account_status: true },
-    });
-    if (currentUser?.account_status !== "active")
-      fail(401, "Войдите в аккаунт");
-    void db.userSession
-      .update({ where: { token: sid }, data: { last_activity: new Date() } })
-      .catch(() => {});
-    (req as AuthRequest).uid = uid;
-    (req as AuthRequest).sid = sid;
+    await authenticate(req);
     next();
   } catch (e) {
     if (e instanceof HttpError) {
       res.status(e.status).json({ error: e.message });
       return;
     }
-    if (
-      e instanceof Prisma.PrismaClientKnownRequestError ||
-      e instanceof Prisma.PrismaClientInitializationError
-    )
-      return next(e);
-    res.status(401).json({ error: "Сессия истекла. Войдите в аккаунт" });
+    if (e instanceof jwt.JsonWebTokenError || e instanceof z.ZodError) {
+      res.status(401).json({ error: "Сессия истекла. Войдите в аккаунт" });
+      return;
+    }
+    next(e);
   }
+}
+export async function staffReader(req: Request) {
+  const user_id = (req as Partial<AuthRequest>).uid;
+  if (!user_id) return false;
+  const user = await db.user.findUnique({
+    where: { user_id },
+    select: { role_ref: { select: { name: true } } },
+  });
+  return ["moderator", "admin"].includes(user?.role_ref?.name ?? "");
 }
 export const cookieOptions = {
   httpOnly: true,

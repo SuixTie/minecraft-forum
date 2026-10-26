@@ -4,6 +4,7 @@ import { z } from "zod";
 import {
   auth,
   optionalAuth,
+  staffReader,
   db,
   id,
   page,
@@ -20,7 +21,7 @@ import {
   publicUser,
   type AuthRequest,
 } from "./core.js";
-import { checkBannedWords } from "./moderation.js";
+import { rejectBannedContent } from "./moderation.js";
 export const router = Router();
 const uid = (req: unknown) => (req as AuthRequest).uid;
 const live: Prisma.TopicWhereInput = {
@@ -186,8 +187,7 @@ router.post("/topics", auth, async (req, res) => {
     })
     .parse(req.body);
   // Auto-moderation
-  const bw = await checkBannedWords(input.body + " " + input.title);
-  if (bw) fail(400, "Текст содержит недопустимое слово");
+  await rejectBannedContent([input.title, input.body], uid(req));
   const settings = await currentForumSettings();
   if (input.upload_ids.length > settings.max_attachments_per_message)
     fail(
@@ -230,13 +230,15 @@ router.post("/topics", auth, async (req, res) => {
 router.get("/topics/:id", optionalAuth, async (req, res) => {
   const topic_id = id(req.params.id),
     p = page(req.query.page);
+  const inspect = await staffReader(req);
   const result = await db.$transaction(
     async (tx) => {
-      await visibleTopic(tx, topic_id);
-      const topic = await tx.topic.findUniqueOrThrow({
+      if (!inspect) await visibleTopic(tx, topic_id);
+      const topic = await tx.topic.findUnique({
         where: { topic_id },
         include: topicInclude,
       });
+      if (!topic) fail(404, "Тема не найдена");
       const roots = await tx.message.findMany({
         where: { topic_id, parent_message_id: null },
         orderBy: { message_id: "asc" },
@@ -255,7 +257,7 @@ router.get("/topics/:id", optionalAuth, async (req, res) => {
           orderBy: { message_id: "asc" },
         });
         messages = rows.map((x) =>
-          x.status === "visible"
+          x.status === "visible" || inspect
             ? x
             : {
                 ...x,
@@ -303,10 +305,10 @@ router.get("/topics/:id", optionalAuth, async (req, res) => {
   );
   res.json(result);
 });
-router.get("/topics/:id/locate/:message", async (req, res) => {
+router.get("/topics/:id/locate/:message", optionalAuth, async (req, res) => {
   const topic_id = id(req.params.id),
     message_id = id(req.params.message);
-  await visibleTopic(db, topic_id);
+  if (!(await staffReader(req))) await visibleTopic(db, topic_id);
   const ancestors = await db.$queryRaw<
     { message_id: number }[]
   >`WITH RECURSIVE chain AS (SELECT message_id,parent_message_id FROM forum_schema.message WHERE topic_id=${topic_id} AND message_id=${message_id} UNION ALL SELECT p.message_id,p.parent_message_id FROM forum_schema.message p JOIN chain c ON c.parent_message_id=p.message_id WHERE p.topic_id=${topic_id}) SELECT message_id FROM chain WHERE parent_message_id IS NULL`;
@@ -323,6 +325,7 @@ router.get("/topics/:id/locate/:message", async (req, res) => {
 router.patch("/topics/:id", auth, async (req, res) => {
   const title = z.string().trim().min(3).max(255).parse(req.body.title);
   const topic_id = id(req.params.id);
+  await rejectBannedContent([title], uid(req));
   const updated = await serial(async (tx) => {
     const topic = await visibleTopic(tx, topic_id, true);
     owner(topic.author_id, uid(req));
@@ -347,8 +350,7 @@ router.post("/topics/:id/messages", auth, async (req, res) => {
       })
       .parse(req.body);
   // Auto-moderation
-  const bw = await checkBannedWords(input.body);
-  if (bw) fail(400, "Сообщение содержит недопустимое слово");
+  await rejectBannedContent([input.body], uid(req));
   const settings = await currentForumSettings();
   if (input.upload_ids.length > settings.max_attachments_per_message)
     fail(
@@ -429,8 +431,7 @@ router.patch("/messages/:id", auth, async (req, res) => {
   const message_id = id(req.params.id),
     input = postInput.parse(req.body);
   // Auto-moderation
-  const bw = await checkBannedWords(input.body);
-  if (bw) fail(400, "Сообщение содержит недопустимое слово");
+  await rejectBannedContent([input.body], uid(req));
   const settings = await currentForumSettings();
   const updated = await serial(async (tx) => {
     await ownMessage(tx, message_id, uid(req));

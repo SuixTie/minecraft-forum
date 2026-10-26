@@ -63,8 +63,13 @@ test('Public readiness checks the database and is not cacheable', async () => {
   assert.equal(r.body.status, 'ok');
   assert.equal(r.headers['cache-control'], 'no-store');
 });
-test('Protected endpoints require a session', async () => {
-  await request(app).get('/api/topics').expect(401);
+test('Guests can read forum content but personal and staff endpoints require a session', async () => {
+  await request(app).get('/api/topics').expect(200);
+  await request(app).get('/api/catalog').expect(200);
+  await request(app).get('/api/me').expect(401);
+  await request(app).get('/api/topics?bookmarks=true').expect(401);
+  await request(app).get('/api/mod/complaints').expect(401);
+  await request(app).get('/api/admin/stats').expect(401);
 });
 test('Reject cross-origin mutations, invalid registration and too long bcrypt input', async () => {
   await request(app)
@@ -210,7 +215,7 @@ test('Files validate content, are owned, and can only be claimed once', async ()
     .attach('file', Buffer.from('Схема фермы\n'), 'farm.txt')
     .expect(201);
   upload = up.body.upload_id;
-  await request(app).get(up.body.url).expect(401);
+  await request(app).get(up.body.url).expect(404);
   await b.get(up.body.url).expect(404);
   await post(b, `/topics/${topic}/messages`, {
     body: 'Кража вложения',

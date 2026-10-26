@@ -8,6 +8,7 @@ import {
   fail,
   publicUser,
   setSession,
+  recordActivity,
   cookieOptions,
   serial,
   refreshExpiredBan,
@@ -72,6 +73,7 @@ router.post("/auth/register", limit, async (req, res) => {
     });
     return { user, session };
   });
+  await recordActivity(result.user.user_id);
   setSession(res, result.user.user_id, result.session.token);
   res.status(201).json(result.user);
 });
@@ -108,6 +110,7 @@ router.post("/auth/login", limit, async (req, res) => {
   const session = await db.userSession.create({
     data: { user_id: user.user_id },
   });
+  await recordActivity(user.user_id);
   setSession(res, user.user_id, session.token);
   const { password_hash, email, role_id, ...safe } = user;
   res.json(safe);

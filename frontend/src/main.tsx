@@ -1,6 +1,8 @@
 import { figmaIcons } from "./figma-icons";
 import React, {
   createContext,
+  lazy,
+  Suspense,
   useCallback,
   useContext,
   useEffect,
@@ -38,7 +40,9 @@ import type {
 import "./style.css";
 import { noun } from "./russian";
 import { emptyDraft, readDraft, type TopicDraft } from "./topic-draft";
-import { AdminPanel, ModerationPanel } from "./staff";
+const AdminPanel = lazy(() => import("./staff").then((m) => ({ default: m.AdminPanel })));
+const ModerationPanel = lazy(() => import("./staff").then((m) => ({ default: m.ModerationPanel })));
+const SupportDesk = lazy(() => import("./support").then((m) => ({ default: m.SupportDesk })));
 const Auth = createContext<{
   user: User | null;
   setUser: (user: User | null) => void;
@@ -353,9 +357,13 @@ function App() {
     return () => window.removeEventListener("session-expired", expired);
   }, []);
   useEffect(() => {
-    api<typeof catalog>("/catalog")
-      .then(setCatalog)
-      .catch((e) => setToast(e.message));
+    let alive = true;
+    const refresh = () => api<typeof catalog>("/catalog")
+      .then((value) => alive && setCatalog(value))
+      .catch((e) => alive && setToast(e.message));
+    refresh();
+    window.addEventListener("forum-catalog-updated", refresh);
+    return () => { alive = false; window.removeEventListener("forum-catalog-updated", refresh); };
   }, [user?.user_id]);
   useEffect(() => {
     let alive = true;
@@ -486,12 +494,12 @@ function Layout() {
                   )}
                 </NavLink>
                 {user.role_ref?.name === "admin" && (
-                  <Link className="secondary" to="/admin">
+                  <Link className="secondary staff-shortcut" to="/admin">
                     Админ-панель
                   </Link>
                 )}
                 {["moderator", "admin"].includes(user.role_ref?.name || "") && (
-                  <Link className="secondary" to="/mod">
+                  <Link className="secondary staff-shortcut" to="/mod">
                     Модерация
                   </Link>
                 )}
@@ -618,7 +626,7 @@ function Layout() {
               path="/mod"
               element={
                 <RequireAuth role="moderator">
-                  <ModerationPanel />
+                  <Suspense fallback={<Loading />}><ModerationPanel /></Suspense>
                 </RequireAuth>
               }
             />
@@ -626,10 +634,11 @@ function Layout() {
               path="/admin"
               element={
                 <RequireAuth role="admin">
-                  <AdminPanel />
+                  <Suspense fallback={<Loading />}><AdminPanel /></Suspense>
                 </RequireAuth>
               }
             />
+            <Route path="/support" element={<RequireAuth><Suspense fallback={<Loading />}><SupportDesk /></Suspense></RequireAuth>} />
             <Route path="/help" element={<Help />} />
             <Route
               path="*"
@@ -2332,7 +2341,10 @@ function MessageCard({
                 ? "Сообщение скрыто модератором."
                 : "Сообщение удалено. Ответы сохранены."}
             </p>
-            {isMod && message.status === "hidden" && (
+            {isMod && message.body && (
+              <blockquote className="moderation-preview">{message.body}</blockquote>
+            )}
+            {isMod && ["hidden", "deleted"].includes(message.status) && (
               <button
                 className="secondary"
                 disabled={busy}
@@ -2384,6 +2396,7 @@ function TopicPage() {
     [params, setParams] = useSearchParams(),
     [rev, setRev] = useState(0),
     [report, setReport] = useState(false),
+    [moveCategory, setMoveCategory] = useState(""),
     [reply, setReply] = useState<Message | null>(null),
     [expandedMessages, setExpandedMessages] = useState<Set<number>>(new Set()),
     [busy, setBusy] = useState(false);
@@ -2455,7 +2468,8 @@ function TopicPage() {
   if (error) return <ErrorBox error={error} />;
   if (!data) return null;
   const topic = data.topic,
-    closed = topic.status === "closed";
+    closed = topic.status === "closed",
+    readOnly = ["closed", "hidden", "deleted"].includes(topic.status);
   const byParent = new Map<number | null, Message[]>();
   for (const m of data.messages) {
     const a = byParent.get(m.parent_message_id) || [];
@@ -2479,7 +2493,7 @@ function TopicPage() {
           message={m}
           depth={depth}
           initialId={data!.initial_message_id}
-          closed={closed}
+          closed={readOnly}
           replyCount={countReplies(m.message_id)}
           expanded={expandedMessages.has(m.message_id)}
           onToggleReplies={() =>
@@ -2650,29 +2664,19 @@ function TopicPage() {
                 >
                   {closed ? "Открыть тему" : "Закрыть тему"}
                 </button>
-                <button
-                  disabled={busy}
-                  onClick={() => {
-                    const category_id = Number(
-                      prompt(
-                        "ID новой категории",
-                        String(topic.category_ref.category_id),
-                      ),
-                    );
-                    if (
-                      category_id &&
-                      categories.some((c) => c.category_id === category_id)
-                    )
-                      action(() =>
-                        api(
-                          `/mod/topics/${id}/category`,
-                          json("PATCH", { category_id }),
-                        ),
-                      );
-                  }}
-                >
-                  {"Переместить категорию"}
-                </button>
+                <label>
+                  Переместить в категорию
+                  <select value={moveCategory} onChange={(e) => setMoveCategory(e.target.value)}>
+                    <option value="">Выберите категорию</option>
+                    {categories.filter((c) => c.category_id !== topic.category_ref.category_id).map((c) => (
+                      <option key={c.category_id} value={c.category_id}>{c.name}</option>
+                    ))}
+                  </select>
+                </label>
+                <button disabled={busy || !moveCategory} onClick={() => action(async () => {
+                  await api(`/mod/topics/${id}/category`, json("PATCH", { category_id: Number(moveCategory) }));
+                  setMoveCategory("");
+                })}>Переместить тему</button>
                 <button
                   disabled={busy}
                   onClick={() =>
@@ -2736,7 +2740,7 @@ function TopicPage() {
               window.scrollTo({ top: 0, behavior: "smooth" });
             }}
           />
-          {closed ? (
+          {readOnly ? (
             <div className="panel padded muted">
               Тема закрыта для новых сообщений.
             </div>
@@ -3249,10 +3253,10 @@ function Help() {
             Открыть раздел помощи →
           </Link>
         )}
-        <p className="muted">
-          Техническая служба поддержки и восстановление пароля по email не
-          входят в эту версию.
-        </p>
+        <h2>Служба поддержки</h2>
+        <p>Для технических вопросов отправьте личное обращение сотрудникам. Ответы доступны в истории обращений; пароли и коды входа прикладывать нельзя.</p>
+        <Link className="secondary" to="/support">Обратиться в поддержку →</Link>
+        <p className="muted">Автоматическое восстановление пароля и email-рассылка не предусмотрены.</p>
       </section>
     </>
   );

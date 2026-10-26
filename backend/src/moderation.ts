@@ -8,19 +8,21 @@ import {
   fail,
   publicUser,
   refreshExpiredBan,
+  serial,
   currentForumSettings,
   type AuthRequest,
 } from "./core.js";
 
 export const router = Router();
 router.use(auth);
+const uid = (req: unknown) => (req as AuthRequest).uid;
 
 // ── Role helpers ──────────────────────────────────────────────────────────
 
 async function getRole(req: unknown) {
-  const uid = (req as AuthRequest).uid;
+  const user_id = uid(req);
   const user = await db.user.findUnique({
-    where: { user_id: uid },
+    where: { user_id },
     select: { role_ref: { select: { name: true } } },
   });
   return user?.role_ref?.name ?? "user";
@@ -44,17 +46,90 @@ export async function checkBannedWords(text: string): Promise<string | null> {
   for (const { word } of words) {
     const needle = word.normalize("NFKC").toLocaleLowerCase("ru-RU");
     const escaped = needle.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
-    const left = /^[\p{L}\p{N}_]/u.test(needle) ? "(?<![\p{L}\p{N}_])" : "";
-    const right = /[\p{L}\p{N}_]$/u.test(needle) ? "(?![\p{L}\p{N}_])" : "";
+    const left = /^[\p{L}\p{N}_]/u.test(needle)
+      ? String.raw`(?<![\p{L}\p{N}_])`
+      : "";
+    const right = /[\p{L}\p{N}_]$/u.test(needle)
+      ? String.raw`(?![\p{L}\p{N}_])`
+      : "";
     if (new RegExp(`${left}${escaped}${right}`, "u").test(normalized))
       return word;
   }
   return null;
 }
 
+export async function rejectBannedContent(parts: string[], user_id: number) {
+  for (const part of parts) {
+    const word = await checkBannedWords(part);
+    if (!word) continue;
+    const found = await db.bannedWord.findUnique({ where: { word } });
+    await db.moderationEvent.create({
+      data: {
+        executor_type: "system",
+        target_user_id: user_id,
+        word_id: found?.word_id,
+        action: "reject_banned_word",
+        reason: "Публикация отклонена автоматической проверкой словаря",
+      },
+    });
+    fail(400, "Текст содержит недопустимое слово");
+  }
+}
+
 // ═════════════════════════════════════════════════════════════════════════════
 // MODERATOR ROUTES
 // ═════════════════════════════════════════════════════════════════════════════
+
+router.get("/mod/content", async (req, res) => {
+  await requireMod(req);
+  const p = page(req.query.page);
+  const type = z
+    .enum(["topics", "messages"])
+    .default("topics")
+    .parse(req.query.type);
+  const status = z
+    .enum(["hidden", "deleted"])
+    .default("hidden")
+    .parse(req.query.status);
+  if (type === "topics") {
+    const [items, total] = await db.$transaction([
+      db.topic.findMany({
+        where: { status },
+        orderBy: { topic_id: "desc" },
+        take: 20,
+        skip: (p - 1) * 20,
+        select: {
+          topic_id: true,
+          title: true,
+          status: true,
+          created_at: true,
+          author_ref: { select: { user_id: true, username: true } },
+        },
+      }),
+      db.topic.count({ where: { status } }),
+    ]);
+    res.json({ items, total, page: p, pageSize: 20 });
+  } else {
+    const [items, total] = await db.$transaction([
+      db.message.findMany({
+        where: { status },
+        orderBy: { message_id: "desc" },
+        take: 20,
+        skip: (p - 1) * 20,
+        select: {
+          message_id: true,
+          topic_id: true,
+          body: true,
+          status: true,
+          created_at: true,
+          author_ref: { select: { user_id: true, username: true } },
+        },
+      }),
+      db.message.count({ where: { status } }),
+    ]);
+    res.json({ items, total, page: p, pageSize: 20 });
+  }
+});
 
 // List complaints
 router.get("/mod/complaints", async (req, res) => {
@@ -99,20 +174,23 @@ router.patch("/mod/complaints/:id", async (req, res) => {
   const status = z
     .enum(["reviewed", "resolved", "rejected"])
     .parse(req.body.status);
-  const updated = await db.complaint.update({
-    where: { complaint_id },
-    data: { status, reviewed_by_user_id: (req as AuthRequest).uid },
-  });
-  await db.moderationEvent.create({
-    data: {
-      executor_type: "user",
-      executor_user_id: (req as AuthRequest).uid,
-      topic_id: updated.target_topic_id,
-      message_id: updated.target_message_id,
-      target_user_id: updated.target_user_id,
-      action: `complaint_${status}`,
-      reason: `Жалоба #${complaint_id}`,
-    },
+  const updated = await db.$transaction(async (tx) => {
+    const updated = await tx.complaint.update({
+      where: { complaint_id },
+      data: { status, reviewed_by_user_id: uid(req) },
+    });
+    await tx.moderationEvent.create({
+      data: {
+        executor_type: "user",
+        executor_user_id: uid(req),
+        topic_id: updated.target_topic_id,
+        message_id: updated.target_message_id,
+        target_user_id: updated.target_user_id,
+        action: `complaint_${status}`,
+        reason: `Жалоба #${complaint_id}`,
+      },
+    });
+    return updated;
   });
   res.json(updated);
 });
@@ -134,7 +212,7 @@ router.patch("/mod/topics/:id/status", async (req, res) => {
   await db.moderationEvent.create({
     data: {
       executor_type: "user",
-      executor_user_id: (req as AuthRequest).uid,
+      executor_user_id: uid(req),
       topic_id,
       action: status,
       reason: reason ?? null,
@@ -157,7 +235,7 @@ router.patch("/mod/topics/:id/pin", async (req, res) => {
   await db.moderationEvent.create({
     data: {
       executor_type: "user",
-      executor_user_id: (req as AuthRequest).uid,
+      executor_user_id: uid(req),
       topic_id,
       action: pinned ? "pin_topic" : "unpin_topic",
     },
@@ -179,7 +257,7 @@ router.patch("/mod/topics/:id/category", async (req, res) => {
   await db.moderationEvent.create({
     data: {
       executor_type: "user",
-      executor_user_id: (req as AuthRequest).uid,
+      executor_user_id: uid(req),
       topic_id,
       action: "move_category",
       reason: `Перемещена в категорию: ${category.name}`,
@@ -205,7 +283,7 @@ router.patch("/mod/messages/:id/status", async (req, res) => {
   await db.moderationEvent.create({
     data: {
       executor_type: "user",
-      executor_user_id: (req as AuthRequest).uid,
+      executor_user_id: uid(req),
       message_id,
       action:
         status === "hidden"
@@ -264,7 +342,7 @@ router.get("/mod/users", async (req, res) => {
 router.post("/mod/users/:id/ban", async (req, res) => {
   await requireMod(req);
   const target_user_id = id(req.params.id);
-  if (target_user_id === (req as AuthRequest).uid)
+  if (target_user_id === uid(req))
     fail(400, "Нельзя заблокировать самого себя");
   const { reason, duration_days } = z
     .object({
@@ -310,7 +388,7 @@ router.post("/mod/users/:id/ban", async (req, res) => {
     await tx.ban.create({
       data: {
         banned_user_id: target_user_id,
-        moderator_user_id: (req as AuthRequest).uid,
+        moderator_user_id: uid(req),
         reason,
         started_at: now,
         ends_at,
@@ -319,7 +397,7 @@ router.post("/mod/users/:id/ban", async (req, res) => {
     await tx.moderationEvent.create({
       data: {
         executor_type: "user",
-        executor_user_id: (req as AuthRequest).uid,
+        executor_user_id: uid(req),
         target_user_id,
         action: "ban",
         reason,
@@ -352,7 +430,7 @@ router.post("/mod/users/:id/unban", async (req, res) => {
     await tx.moderationEvent.create({
       data: {
         executor_type: "user",
-        executor_user_id: (req as AuthRequest).uid,
+        executor_user_id: uid(req),
         target_user_id,
         action: "unban",
         reason: null,
@@ -440,7 +518,7 @@ router.patch("/admin/settings", async (req, res) => {
   await db.moderationEvent.create({
     data: {
       executor_type: "user",
-      executor_user_id: (req as AuthRequest).uid,
+      executor_user_id: uid(req),
       action: "update_forum_settings",
       reason: `Изменены параметры: ${Object.keys(input).join(", ")}`,
     },
@@ -453,23 +531,23 @@ router.patch("/admin/settings", async (req, res) => {
   });
 });
 
-// Daily active users in the current month, based on authenticated session activity.
+// Daily unique authenticated users, UTC; one immutable row per user/day.
 router.get("/admin/online", async (req, res) => {
   await requireAdmin(req);
-  const now = new Date();
-  const start = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), 1));
-  const rows = await db.$queryRaw<{ day: Date; count: bigint }[]>`
-    SELECT DATE(last_activity) as day, COUNT(DISTINCT user_id)::int as count
-    FROM forum_schema.user_session
-    WHERE last_activity >= ${start}
-    GROUP BY DATE(last_activity)
-    ORDER BY day
+  const today = new Date().toISOString().slice(0, 10);
+  const first = today.slice(0, 7) + "-01";
+  const rows = await db.$queryRaw<{ day: string; count: number }[]>`
+    SELECT to_char(days.day, 'YYYY-MM-DD') AS day, COUNT(a.user_id)::int AS count
+    FROM generate_series(${first}::date, ${today}::date, interval '1 day') AS days(day)
+    LEFT JOIN forum_schema.daily_activity a ON a.day = days.day::date
+    GROUP BY days.day ORDER BY days.day
   `;
+  const settings = await currentForumSettings();
+  const coverageStart = settings.activity_tracking_started_at
+    .toISOString()
+    .slice(0, 10);
   res.json(
-    rows.map((r) => ({
-      day: r.day.toISOString().slice(0, 10),
-      count: Number(r.count),
-    })),
+    rows.map((r) => ({ ...r, count: r.day < coverageStart ? null : r.count })),
   );
 });
 
@@ -478,32 +556,43 @@ router.patch("/admin/users/:id/role", async (req, res) => {
   await requireAdmin(req);
   const target_user_id = id(req.params.id);
   const roleName = z.enum(["user", "moderator", "admin"]).parse(req.body.role);
-  const target = await db.user.findUnique({
-    where: { user_id: target_user_id },
-    select: { role_ref: { select: { name: true } } },
-  });
-  if (!target) fail(404, "Пользователь не найден");
-  if (target.role_ref?.name === "admin" && roleName !== "admin") {
-    const adminCount = await db.user.count({
-      where: { role_ref: { name: "admin" } },
+  const updated = await serial(async (tx) => {
+    // Serialize all administrative account transitions, including concurrent demotions.
+    await tx.$executeRaw`SELECT pg_advisory_xact_lock(7391022)`;
+    const target = await tx.user.findUnique({
+      where: { user_id: target_user_id },
+      select: { account_status: true, role_ref: { select: { name: true } } },
     });
-    if (adminCount <= 1)
-      fail(409, "Нельзя снять роль у последнего администратора");
-  }
-  const descriptions: Record<string, string> = {
-    user: "Зарегистрированный пользователь",
-    moderator: "Модератор форума",
-    admin: "Администратор форума",
-  };
-  const role = await db.role.upsert({
-    where: { name: roleName },
-    create: { name: roleName, description: descriptions[roleName] },
-    update: {},
-  });
-  const updated = await db.user.update({
-    where: { user_id: target_user_id },
-    data: { role_id: role.role_id },
-    select: { ...publicUser, account_status: true },
+    if (!target) fail(404, "Пользователь не найден");
+    if (target.account_status !== "active")
+      fail(409, "Роль можно менять только активному аккаунту");
+    if (target.role_ref?.name === "admin" && roleName !== "admin") {
+      const adminCount = await tx.user.count({
+        where: { account_status: "active", role_ref: { name: "admin" } },
+      });
+      if (adminCount <= 1)
+        fail(409, "Нельзя снять роль у последнего активного администратора");
+    }
+    const role = await tx.role.upsert({
+      where: { name: roleName },
+      create: { name: roleName },
+      update: {},
+    });
+    const result = await tx.user.update({
+      where: { user_id: target_user_id },
+      data: { role_id: role.role_id },
+      select: { ...publicUser, account_status: true },
+    });
+    await tx.moderationEvent.create({
+      data: {
+        executor_type: "user",
+        executor_user_id: uid(req),
+        target_user_id,
+        action: "change_role",
+        reason: `${target.role_ref?.name ?? "user"} → ${roleName}`,
+      },
+    });
+    return result;
   });
   res.json(updated);
 });
@@ -512,36 +601,25 @@ router.patch("/admin/users/:id/status", async (req, res) => {
   await requireAdmin(req);
   const target_user_id = id(req.params.id);
   const status = z.enum(["active", "deleted"]).parse(req.body.status);
-  const executor_id = (req as AuthRequest).uid;
-  const target = await db.user.findUnique({
-    where: { user_id: target_user_id },
-    select: {
-      account_status: true,
-      role_ref: { select: { name: true } },
-    },
-  });
-  if (!target) fail(404, "Пользователь не найден");
-  if (target.account_status === status) {
-    res.json({ account_status: status });
-    return;
-  }
-  if (status === "deleted" && target_user_id === executor_id)
-    fail(409, "Нельзя удалить собственную учётную запись администратора");
-  if (status === "deleted" && target.role_ref?.name === "admin") {
-    const activeAdmins = await db.user.count({
-      where: {
-        account_status: "active",
-        role_ref: { name: "admin" },
-      },
+  const executor_id = uid(req);
+  await serial(async (tx) => {
+    await tx.$executeRaw`SELECT pg_advisory_xact_lock(7391022)`;
+    const target = await tx.user.findUnique({
+      where: { user_id: target_user_id },
+      select: { account_status: true, role_ref: { select: { name: true } } },
     });
-    if (activeAdmins <= 1)
-      fail(
-        409,
-        "Нельзя удалить последнюю активную учётную запись администратора",
-      );
-  }
-  const now = new Date();
-  await db.$transaction(async (tx) => {
+    if (!target) fail(404, "Пользователь не найден");
+    if (target.account_status === status) return;
+    if (status === "deleted" && target_user_id === executor_id)
+      fail(409, "Нельзя удалить собственную учётную запись администратора");
+    if (status === "deleted" && target.role_ref?.name === "admin") {
+      const count = await tx.user.count({
+        where: { account_status: "active", role_ref: { name: "admin" } },
+      });
+      if (count <= 1)
+        fail(409, "Нельзя удалить последнего активного администратора");
+    }
+    const now = new Date();
     if (status === "active")
       await tx.ban.updateMany({
         where: { banned_user_id: target_user_id, unban_date: null },

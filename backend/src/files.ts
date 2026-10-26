@@ -9,6 +9,7 @@ import {
   db,
   auth,
   optionalAuth,
+  staffReader,
   fail,
   currentForumSettings,
   type AuthRequest,
@@ -118,13 +119,18 @@ router.get("/files/:id", optionalAuth, async (req, res) => {
   const upload_id = z.uuid().parse(req.params.id),
     up = await db.upload.findUnique({ where: { upload_id } });
   if (!up) fail(404, "Файл не найден");
-  const [attachment, avatar] = await Promise.all([
+  const inspect = await staffReader(req);
+  const [attachment, avatar, support] = await Promise.all([
     db.attachment.findFirst({
       where: {
         upload_id,
         message_ref: {
-          status: "visible",
-          topic_ref: { status: { notIn: ["hidden", "deleted"] } },
+          ...(inspect
+            ? {}
+            : {
+                status: "visible",
+                topic_ref: { status: { notIn: ["hidden", "deleted"] } },
+              }),
         },
       },
     }),
@@ -134,13 +140,26 @@ router.get("/files/:id", optionalAuth, async (req, res) => {
         account_status: "active",
       },
     }),
+    db.supportAttachment.findFirst({
+      where: {
+        upload_id,
+        ...(inspect
+          ? {}
+          : {
+              ticket_ref: {
+                requester_id: (req as Partial<AuthRequest>).uid ?? 0,
+              },
+            }),
+      },
+    }),
   ]);
   // A published attachment is not accessible after its message/topic is removed, even to its owner.
   const currentUserId = (req as Partial<AuthRequest>).uid;
   const ownDraft = Boolean(
     currentUserId && up.owner_id === currentUserId && !up.claimed_at,
   );
-  if (!attachment && !avatar && !ownDraft) fail(404, "Файл недоступен");
+  if (!attachment && !avatar && !support && !ownDraft)
+    fail(404, "Файл недоступен");
   let stored = await db.uploadContent.findUnique({ where: { upload_id } });
   if (!stored) {
     // Preserve any surviving pre-migration files. Never invent missing bytes.

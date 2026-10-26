@@ -10,6 +10,7 @@ import { fileURLToPath } from "node:url";
 import { router as authRouter } from "./auth.js";
 import { router as forumRouter } from "./forum.js";
 import { router as filesRouter } from "./files.js";
+import { router as supportRouter } from "./support.js";
 import { router as moderationRouter } from "./moderation.js";
 import { HttpError, origin, db } from "./core.js";
 export const app = express();
@@ -69,7 +70,7 @@ app.get("/api/ready", async (_req, res) => {
     res.status(503).json({ status: "unavailable" });
   }
 });
-app.use("/api", authRouter, forumRouter, filesRouter, moderationRouter);
+app.use("/api", authRouter, forumRouter, filesRouter, supportRouter, moderationRouter);
 app.use("/api", (_req, res) =>
   res.status(404).json({ error: "Маршрут не найден" }),
 );
