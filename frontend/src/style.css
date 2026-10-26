@@ -3789,6 +3789,15 @@ dialog::backdrop {
 .staff-grid > .panel {
   align-self: start;
 }
+/* Keep category/tag action pairs on one line, regardless of label length. */
+.staff-grid > section.panel .staff-user > .button-row {
+  flex: 0 0 auto;
+  flex-wrap: nowrap;
+}
+.staff-grid > section.panel .staff-user > .button-row > button {
+  flex: 0 0 auto;
+  white-space: nowrap;
+}
 .staff-role-control {
   display: flex;
   align-items: end;
