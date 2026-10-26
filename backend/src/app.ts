@@ -1,1 +1,144 @@
-aW1wb3J0IGV4cHJlc3MgZnJvbSAnZXhwcmVzcyc7CmltcG9ydCBjb29raWVQYXJzZXIgZnJvbSAnY29va2llLXBhcnNlcic7CmltcG9ydCBoZWxtZXQgZnJvbSAnaGVsbWV0JzsKaW1wb3J0IHsgcmF0ZUxpbWl0IH0gZnJvbSAnZXhwcmVzcy1yYXRlLWxpbWl0JzsKaW1wb3J0IHsgUHJpc21hIH0gZnJvbSAnQHByaXNtYS9jbGllbnQnOwppbXBvcnQgeyBab2RFcnJvciB9IGZyb20gJ3pvZCc7CmltcG9ydCBtdWx0ZXIgZnJvbSAnbXVsdGVyJzsKaW1wb3J0IHBhdGggZnJvbSAnbm9kZTpwYXRoJzsKaW1wb3J0IHsgZmlsZVVSTFRvUGF0aCB9IGZyb20gJ25vZGU6dXJsJzsKaW1wb3J0IHsgcm91dGVyIGFzIGF1dGhSb3V0ZXIgfSBmcm9tICcuL2F1dGguanMnOwppbXBvcnQgeyByb3V0ZXIgYXMgZm9ydW1Sb3V0ZXIgfSBmcm9tICcuL2ZvcnVtLmpzJzsKaW1wb3J0IHsgcm91dGVyIGFzIGZpbGVzUm91dGVyIH0gZnJvbSAnLi9maWxlcy5qcyc7CmltcG9ydCB7IHJvdXRlciBhcyBtb2RlcmF0aW9uUm91dGVyIH0gZnJvbSAnLi9tb2RlcmF0aW9uLmpzJzsKaW1wb3J0IHsgSHR0cEVycm9yLCBvcmlnaW4sIGRiIH0gZnJvbSAnLi9jb3JlLmpzJzsKZXhwb3J0IGNvbnN0IGFwcCA9IGV4cHJlc3MoKTsKYXBwLmRpc2FibGUoJ3gtcG93ZXJlZC1ieScpOwpjb25zdCBwcm94eUhvcHMgPSBOdW1iZXIocHJvY2Vzcy5lbnYuVFJVU1RfUFJPWFlfSE9QUyA/PyAwKTsKaWYgKCFOdW1iZXIuaXNJbnRlZ2VyKHByb3h5SG9wcykgfHwgcHJveHlIb3BzIDwgMCB8fCBwcm94eUhvcHMgPiA1KQogIHRocm93IG5ldyBFcnJvcignSW52YWxpZCBUUlVTVF9QUk9YWV9IT1BTJyk7CmlmIChwcm94eUhvcHMpIGFwcC5zZXQoJ3RydXN0IHByb3h5JywgcHJveHlIb3BzKTsKYXBwLnVzZSgKICBoZWxtZXQoewogICAgY29udGVudFNlY3VyaXR5UG9saWN5OiB7CiAgICAgIGRpcmVjdGl2ZXM6IHsKICAgICAgICBkZWZhdWx0U3JjOiBbIidzZWxmJyJdLAogICAgICAgIGltZ1NyYzogWyInc2VsZiciLCAnZGF0YTonLCAnYmxvYjonXSwKICAgICAgICBzdHlsZVNyYzogWyInc2VsZiciLCAiJ3Vuc2FmZS1pbmxpbmUnIl0sCiAgICAgICAgc2NyaXB0U3JjOiBbIidzZWxmJyJdLAogICAgICAgIGNvbm5lY3RTcmM6IFsiJ3NlbGYnIl0sCiAgICAgICAgb2JqZWN0U3JjOiBbIidub25lJyJdLAogICAgICAgIGZyYW1lQW5jZXN0b3JzOiBbIidub25lJyJdLAogICAgICB9LAogICAgfSwKICB9KSwKKTsKYXBwLnVzZShjb29raWVQYXJzZXIoKSk7CmFwcC51c2UoZXhwcmVzcy5qc29uKHsgbGltaXQ6ICcxMjhrYicgfSkpOwphcHAudXNlKAogICcvYXBpJywKICByYXRlTGltaXQoewogICAgd2luZG93TXM6IDYwMDAwLAogICAgbGltaXQ6IDMwMCwKICAgIHN0YW5kYXJkSGVhZGVyczogJ2RyYWZ0LTgnLAogICAgbGVnYWN5SGVhZGVyczogZmFsc2UsCiAgICBtZXNzYWdlOiB7IGVycm9yOiAn0KHQu9C40YjQutC+0Lwg0LzQvdC+0LPQviDQt9Cw0L/RgNC+0YHQvtCyLiDQn9C+0LTQvtC20LTQuNGC0LUg0LzQuNC90YPRgtGDJyB9LAogIH0pLAopOwphcHAudXNlKCcvYXBpJywgKHJlcSwgcmVzLCBuZXh0KSA9PiB7CiAgaWYgKCFbJ0dFVCcsICdIRUFEJywgJ09QVElPTlMnXS5pbmNsdWRlcyhyZXEubWV0aG9kKSAmJiByZXEuZ2V0KCdvcmlnaW4nKSAhPT0gb3JpZ2luKSB7CiAgICByZXMuc3RhdHVzKDQwMykuanNvbih7IGVycm9yOiAn0J3QtdC00L7Qv9GD0YHRgtC40LzRi9C5INC40YHRgtC+0YfQvdC40Log0LfQsNC/0YDQvtGB0LAnIH0pOwogICAgcmV0dXJuOwogIH0KICBuZXh0KCk7Cn0pOwovLyBMaXZlbmVzcyBwcm9iZXMgbXVzdCBub3Qga2VlcCBhIHNlcnZlcmxlc3MgZGF0YWJhc2UgYXdha2UuCmFwcC5nZXQoJy9hcGkvaGVhbHRoJywgKF9yZXEsIHJlcykgPT4gewogIHJlcy5zZXRIZWFkZXIoJ0NhY2hlLUNvbnRyb2wnLCAnbm8tc3RvcmUnKTsKICByZXMuanNvbih7IHN0YXR1czogJ29rJyB9KTsKfSk7CmFwcC5nZXQoJy9hcGkvcmVhZHknLCBhc3luYyAoX3JlcSwgcmVzKSA9PiB7CiAgcmVzLnNldEhlYWRlcignQ2FjaGUtQ29udHJvbCcsICduby1zdG9yZScpOwogIHRyeSB7CiAgICBhd2FpdCBkYi4kcXVlcnlSYXdgU0VMRUNUIDFgOwogICAgcmVzLmpzb24oeyBzdGF0dXM6ICdvaycgfSk7CiAgfSBjYXRjaCB7CiAgICByZXMuc3RhdHVzKDUwMykuanNvbih7IHN0YXR1czogJ3VuYXZhaWxhYmxlJyB9KTsKICB9Cn0pOwphcHAudXNlKCcvYXBpJywgYXV0aFJvdXRlciwgZm9ydW1Sb3V0ZXIsIGZpbGVzUm91dGVyLCBtb2RlcmF0aW9uUm91dGVyKTsKYXBwLnVzZSgnL2FwaScsIChfcmVxLCByZXMpID0+IHJlcy5zdGF0dXMoNDA0KS5qc29uKHsgZXJyb3I6ICfQnNCw0YDRiNGA0YPRgiDQvdC1INC90LDQudC00LXQvScgfSkpOwpjb25zdCBmcm9udGVuZCA9IHBhdGgucmVzb2x2ZSgKICBwYXRoLmRpcm5hbWUoZmlsZVVSTFRvUGF0aChpbXBvcnQubWV0YS51cmwpKSwKICAnLi4vLi4vLi4vZnJvbnRlbmQvZGlzdCcsCik7CmFwcC51c2UoZXhwcmVzcy5zdGF0aWMoZnJvbnRlbmQsIHsgaW5kZXg6IGZhbHNlIH0pKTsKYXBwLmdldCgnL3sqcGF0aH0nLCAoX3JlcSwgcmVzLCBuZXh0KSA9PgogIHJlcy5zZW5kRmlsZShwYXRoLmpvaW4oZnJvbnRlbmQsICdpbmRleC5odG1sJyksIChlcnIpID0+IGVyciAmJiBuZXh0KGVycikpLAopOwphcHAudXNlKAogIChlcnJvcjogdW5rbm93biwgX3JlcTogZXhwcmVzcy5SZXF1ZXN0LCByZXM6IGV4cHJlc3MuUmVzcG9uc2UsIF9uZXh0OiBleHByZXNzLk5leHRGdW5jdGlvbikgPT4gewogICAgaWYgKHJlcy5oZWFkZXJzU2VudCkgcmV0dXJuOwogICAgaWYgKGVycm9yIGluc3RhbmNlb2YgSHR0cEVycm9yKSB7CiAgICAgIHJlcy5zdGF0dXMoZXJyb3Iuc3RhdHVzKS5qc29uKHsgZXJyb3I6IGVycm9yLm1lc3NhZ2UgfSk7CiAgICAgIHJldHVybjsKICAgIH0KICAgIGlmIChlcnJvciBpbnN0YW5jZW9mIFpvZEVycm9yKSB7CiAgICAgIHJlcwogICAgICAgIC5zdGF0dXMoNDAwKQogICAgICAgIC5qc29uKHsgZXJyb3I6IGVycm9yLmlzc3Vlcy5tYXAoKHgpID0+IGAke3gucGF0aC5qb2luKCcuJyl9OiAke3gubWVzc2FnZX1gKS5qb2luKCc7ICcpIH0pOwogICAgICByZXR1cm47CiAgICB9CiAgICBpZiAoZXJyb3IgaW5zdGFuY2VvZiBtdWx0ZXIuTXVsdGVyRXJyb3IpIHsKICAgICAgcmVzCiAgICAgICAgLnN0YXR1cyg0MDApCiAgICAgICAgLmpzb24oeyBlcnJvcjogJ9Cd0LUg0YPQtNCw0LvQvtGB0Ywg0L/RgNC40L3Rj9GC0Ywg0YTQsNC50Ls6INC80LDQutGB0LjQvNGD0LwgMTAg0JzQkSwg0L7QtNC40L0g0YTQsNC50Lsg0LfQsCDQt9Cw0L/RgNC+0YEnIH0pOwogICAgICByZXR1cm47CiAgICB9CiAgICBpZiAoZXJyb3IgaW5zdGFuY2VvZiBQcmlzbWEuUHJpc21hQ2xpZW50S25vd25SZXF1ZXN0RXJyb3IpIHsKICAgICAgaWYgKGVycm9yLmNvZGUgPT09ICdQMjAwMicpIHsKICAgICAgICByZXMKICAgICAgICAgIC5zdGF0dXMoNDA5KQogICAgICAgICAgLmpzb24oeyBlcnJvcjogJ9Cd0LjQuiDQuNC70LggZW1haWwg0YPQttC1INC40YHQv9C+0LvRjNC30YPQtdGC0YHRjyDQu9C40LHQviDQt9Cw0L/QuNGB0Ywg0YPQttC1INGB0YPRidC10YHRgtCy0YPQtdGCJyB9KTsKICAgICAgICByZXR1cm47CiAgICAgIH0KICAgICAgaWYgKFsnUDIwMDMnLCAnUDIwMjUnXS5pbmNsdWRlcyhlcnJvci5jb2RlKSkgewogICAgICAgIHJlcy5zdGF0dXMoNDAwKS5qc29uKHsgZXJyb3I6ICfQodCy0Y/Qt9Cw0L3QvdCw0Y8g0LfQsNC/0LjRgdGMINC90LUg0L3QsNC50LTQtdC90LAnIH0pOwogICAgICAgIHJldHVybjsKICAgICAgfQogICAgICBpZiAoZXJyb3IuY29kZSA9PT0gJ1AyMDM0JykgewogICAgICAgIHJlcy5zdGF0dXMoNDA5KS5qc29uKHsgZXJyb3I6ICfQlNCw0L3QvdGL0LUg0LjQt9C80LXQvdC40LvQuNGB0YwuINCf0L7QstGC0L7RgNC40YLQtSDQtNC10LnRgdGC0LLQuNC1JyB9KTsKICAgICAgICByZXR1cm47CiAgICAgIH0KICAgIH0KICAgIGlmIChlcnJvciBpbnN0YW5jZW9mIFN5bnRheEVycm9yKSB7CiAgICAgIHJlcy5zdGF0dXMoNDAwKS5qc29uKHsgZXJyb3I6ICfQndC10LrQvtGA0YDQtdC60YLQvdGL0LkgSlNPTicgfSk7CiAgICAgIHJldHVybjsKICAgIH0KICAgIGNvbnNvbGUuZXJyb3IoJ1JlcXVlc3QgZmFpbGVkJywgZXJyb3IgaW5zdGFuY2VvZiBFcnJvciA/IGVycm9yLm5hbWUgOiAndW5rbm93bicpOwogICAgcmVzLnN0YXR1cyg1MDApLmpzb24oeyBlcnJvcjogJ9Ce0YjQuNCx0LrQsCDRgdC10YDQstC10YDQsC4g0J/QvtC/0YDQvtCx0YPQudGC0LUg0L/QvtC30LbQtScgfSk7CiAgfSwKKTsK
+import express from "express";
+import cookieParser from "cookie-parser";
+import helmet from "helmet";
+import { rateLimit } from "express-rate-limit";
+import { Prisma } from "@prisma/client";
+import { ZodError } from "zod";
+import multer from "multer";
+import path from "node:path";
+import { fileURLToPath } from "node:url";
+import { router as authRouter } from "./auth.js";
+import { router as forumRouter } from "./forum.js";
+import { router as filesRouter } from "./files.js";
+import { router as moderationRouter } from "./moderation.js";
+import { HttpError, origin, db } from "./core.js";
+export const app = express();
+app.disable("x-powered-by");
+const proxyHops = Number(process.env.TRUST_PROXY_HOPS ?? 0);
+if (!Number.isInteger(proxyHops) || proxyHops < 0 || proxyHops > 5)
+  throw new Error("Invalid TRUST_PROXY_HOPS");
+if (proxyHops) app.set("trust proxy", proxyHops);
+app.use(
+  helmet({
+    contentSecurityPolicy: {
+      directives: {
+        defaultSrc: ["'self'"],
+        imgSrc: ["'self'", "data:", "blob:"],
+        styleSrc: ["'self'", "'unsafe-inline'"],
+        scriptSrc: ["'self'"],
+        connectSrc: ["'self'"],
+        objectSrc: ["'none'"],
+        frameAncestors: ["'none'"],
+      },
+    },
+  }),
+);
+app.use(cookieParser());
+app.use(express.json({ limit: "128kb" }));
+app.use(
+  "/api",
+  rateLimit({
+    windowMs: 60000,
+    limit: 300,
+    standardHeaders: "draft-8",
+    legacyHeaders: false,
+    message: { error: "Слишком много запросов. Подождите минуту" },
+  }),
+);
+app.use("/api", (req, res, next) => {
+  if (
+    !["GET", "HEAD", "OPTIONS"].includes(req.method) &&
+    req.get("origin") !== origin
+  ) {
+    res.status(403).json({ error: "Недопустимый источник запроса" });
+    return;
+  }
+  next();
+});
+// Liveness probes must not keep a serverless database awake.
+app.get("/api/health", (_req, res) => {
+  res.setHeader("Cache-Control", "no-store");
+  res.json({ status: "ok" });
+});
+app.get("/api/ready", async (_req, res) => {
+  res.setHeader("Cache-Control", "no-store");
+  try {
+    await db.$queryRaw`SELECT 1`;
+    res.json({ status: "ok" });
+  } catch {
+    res.status(503).json({ status: "unavailable" });
+  }
+});
+app.use("/api", authRouter, forumRouter, filesRouter, moderationRouter);
+app.use("/api", (_req, res) =>
+  res.status(404).json({ error: "Маршрут не найден" }),
+);
+const frontend = path.resolve(
+  path.dirname(fileURLToPath(import.meta.url)),
+  "../../../frontend/dist",
+);
+app.use(express.static(frontend, { index: false }));
+app.get("/{*path}", (_req, res, next) =>
+  res.sendFile(path.join(frontend, "index.html"), (err) => err && next(err)),
+);
+app.use(
+  (
+    error: unknown,
+    _req: express.Request,
+    res: express.Response,
+    _next: express.NextFunction,
+  ) => {
+    if (res.headersSent) return;
+    if (error instanceof HttpError) {
+      res.status(error.status).json({ error: error.message });
+      return;
+    }
+    if (error instanceof ZodError) {
+      res
+        .status(400)
+        .json({
+          error: error.issues
+            .map((x) => `${x.path.join(".")}: ${x.message}`)
+            .join("; "),
+        });
+      return;
+    }
+    if (error instanceof multer.MulterError) {
+      res
+        .status(400)
+        .json({
+          error: "Не удалось принять файл: максимум 10 МБ, один файл за запрос",
+        });
+      return;
+    }
+    if (error instanceof Prisma.PrismaClientKnownRequestError) {
+      if (error.code === "P2002") {
+        res
+          .status(409)
+          .json({
+            error: "Ник или email уже используется либо запись уже существует",
+          });
+        return;
+      }
+      if (["P2003", "P2025"].includes(error.code)) {
+        res.status(400).json({ error: "Связанная запись не найдена" });
+        return;
+      }
+      if (error.code === "P2034") {
+        res
+          .status(409)
+          .json({ error: "Данные изменились. Повторите действие" });
+        return;
+      }
+    }
+    if (error instanceof SyntaxError) {
+      res.status(400).json({ error: "Некорректный JSON" });
+      return;
+    }
+    console.error(
+      "Request failed",
+      error instanceof Error ? error.name : "unknown",
+    );
+    res.status(500).json({ error: "Ошибка сервера. Попробуйте позже" });
+  },
+);
