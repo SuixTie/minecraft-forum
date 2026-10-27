@@ -48,16 +48,21 @@ docker compose exec app npm run db:seed
 
 ### Первый администратор
 
-Сначала зарегистрируйте свой обычный аккаунт. Затем владелец сервера явно назначает роль:
+Администратор — отдельный аккаунт в `forum_schema.admin`, не пользователь в `users`.
+После сборки владелец сервера создаёт его серверной командой:
 
 ```bash
-# После сборки, из корня проекта (укажите email уже существующего аккаунта):
-npm run admin:grant -w backend -- your@example.com
-# В Docker:
-docker compose exec app npm run admin:grant -w backend -- your@example.com
+read -rs -p "Пароль администратора: " ADMIN_PASSWORD; printf '\n'
+printf '%s' "$ADMIN_PASSWORD" | npm run admin:create -w backend -- OwnerAdmin
+unset ADMIN_PASSWORD
+# В Docker вместо npm-команды используйте:
+# docker compose exec -T app npm run admin:create -w backend -- OwnerAdmin
 ```
 
-Перезагрузите страницу или войдите снова. Роли остальных сотрудников назначаются в `/admin`. Публичного API назначения первого администратора и встроенных паролей нет; первый зарегистрировавшийся посетитель НЕ становится администратором.
+Вход — через обычную форму по логину и паролю, затем открывается `/admin`.
+У администраторов отдельные сессии `admin_session`; публикации, реакции, профиль и личные обращения им недоступны.
+В `/admin` пользователям можно назначать только `user` или `moderator`. Публичного API создания администратора и встроенных паролей нет.
+Подробнее о переносе существующего аккаунта: [docs/admin-accounts.md](docs/admin-accounts.md).
 
 Логи: `docker compose logs -f app`. Остановка: `docker compose down`. Томы с БД и файлами сохраняются; `docker compose down -v` безвозвратно удалит данные.
 
