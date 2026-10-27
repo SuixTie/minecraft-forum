@@ -2,6 +2,8 @@ import { Router } from "express";
 import { z } from "zod";
 import {
   auth,
+  isAdminSession,
+  staffActor,
   db,
   id,
   page,
@@ -16,16 +18,18 @@ import {
 export const router = Router();
 router.use(auth);
 const uid = (req: unknown) => (req as AuthRequest).uid;
+const aid = (req: unknown) => (req as AuthRequest).aid;
 
 // ── Role helpers ──────────────────────────────────────────────────────────
 
 async function getRole(req: unknown) {
+  if (isAdminSession(req)) return "admin";
   const user_id = uid(req);
   const user = await db.user.findUnique({
     where: { user_id },
     select: { role_ref: { select: { name: true } } },
   });
-  return user?.role_ref?.name ?? "user";
+  return user?.role_ref?.name === "moderator" ? "moderator" : "user";
 }
 
 async function requireMod(req: unknown) {
@@ -177,12 +181,15 @@ router.patch("/mod/complaints/:id", async (req, res) => {
   const updated = await db.$transaction(async (tx) => {
     const updated = await tx.complaint.update({
       where: { complaint_id },
-      data: { status, reviewed_by_user_id: uid(req) },
+      data: {
+        status,
+        reviewed_by_user_id: isAdminSession(req) ? null : uid(req),
+        reviewed_by: aid(req) ?? null,
+      },
     });
     await tx.moderationEvent.create({
       data: {
-        executor_type: "user",
-        executor_user_id: uid(req),
+        ...staffActor(req),
         topic_id: updated.target_topic_id,
         message_id: updated.target_message_id,
         target_user_id: updated.target_user_id,
@@ -211,8 +218,7 @@ router.patch("/mod/topics/:id/status", async (req, res) => {
   });
   await db.moderationEvent.create({
     data: {
-      executor_type: "user",
-      executor_user_id: uid(req),
+      ...staffActor(req),
       topic_id,
       action: status,
       reason: reason ?? null,
@@ -234,8 +240,7 @@ router.patch("/mod/topics/:id/pin", async (req, res) => {
   });
   await db.moderationEvent.create({
     data: {
-      executor_type: "user",
-      executor_user_id: uid(req),
+      ...staffActor(req),
       topic_id,
       action: pinned ? "pin_topic" : "unpin_topic",
     },
@@ -256,8 +261,7 @@ router.patch("/mod/topics/:id/category", async (req, res) => {
   });
   await db.moderationEvent.create({
     data: {
-      executor_type: "user",
-      executor_user_id: uid(req),
+      ...staffActor(req),
       topic_id,
       action: "move_category",
       reason: `Перемещена в категорию: ${category.name}`,
@@ -282,8 +286,7 @@ router.patch("/mod/messages/:id/status", async (req, res) => {
   });
   await db.moderationEvent.create({
     data: {
-      executor_type: "user",
-      executor_user_id: uid(req),
+      ...staffActor(req),
       message_id,
       action:
         status === "hidden"
@@ -388,7 +391,8 @@ router.post("/mod/users/:id/ban", async (req, res) => {
     await tx.ban.create({
       data: {
         banned_user_id: target_user_id,
-        moderator_user_id: uid(req),
+        moderator_user_id: isAdminSession(req) ? null : uid(req),
+        admin_id: aid(req) ?? null,
         reason,
         started_at: now,
         ends_at,
@@ -396,8 +400,7 @@ router.post("/mod/users/:id/ban", async (req, res) => {
     });
     await tx.moderationEvent.create({
       data: {
-        executor_type: "user",
-        executor_user_id: uid(req),
+        ...staffActor(req),
         target_user_id,
         action: "ban",
         reason,
@@ -429,8 +432,7 @@ router.post("/mod/users/:id/unban", async (req, res) => {
     });
     await tx.moderationEvent.create({
       data: {
-        executor_type: "user",
-        executor_user_id: uid(req),
+        ...staffActor(req),
         target_user_id,
         action: "unban",
         reason: null,
@@ -451,6 +453,7 @@ router.get("/mod/events", async (req, res) => {
       skip: (p - 1) * 20,
       include: {
         executor_user_ref: { select: { user_id: true, username: true } },
+        executor_admin_ref: { select: { admin_id: true, login: true } },
         target_user_ref: { select: { user_id: true, username: true } },
         topic_ref: { select: { topic_id: true, title: true } },
       },
@@ -517,8 +520,7 @@ router.patch("/admin/settings", async (req, res) => {
   });
   await db.moderationEvent.create({
     data: {
-      executor_type: "user",
-      executor_user_id: uid(req),
+      ...staffActor(req),
       action: "update_forum_settings",
       reason: `Изменены параметры: ${Object.keys(input).join(", ")}`,
     },
@@ -555,7 +557,7 @@ router.get("/admin/online", async (req, res) => {
 router.patch("/admin/users/:id/role", async (req, res) => {
   await requireAdmin(req);
   const target_user_id = id(req.params.id);
-  const roleName = z.enum(["user", "moderator", "admin"]).parse(req.body.role);
+  const roleName = z.enum(["user", "moderator"]).parse(req.body.role);
   const updated = await serial(async (tx) => {
     // Serialize all administrative account transitions, including concurrent demotions.
     await tx.$executeRaw`SELECT pg_advisory_xact_lock(7391022)`;
@@ -566,13 +568,6 @@ router.patch("/admin/users/:id/role", async (req, res) => {
     if (!target) fail(404, "Пользователь не найден");
     if (target.account_status !== "active")
       fail(409, "Роль можно менять только активному аккаунту");
-    if (target.role_ref?.name === "admin" && roleName !== "admin") {
-      const adminCount = await tx.user.count({
-        where: { account_status: "active", role_ref: { name: "admin" } },
-      });
-      if (adminCount <= 1)
-        fail(409, "Нельзя снять роль у последнего активного администратора");
-    }
     const role = await tx.role.upsert({
       where: { name: roleName },
       create: { name: roleName },
@@ -585,8 +580,7 @@ router.patch("/admin/users/:id/role", async (req, res) => {
     });
     await tx.moderationEvent.create({
       data: {
-        executor_type: "user",
-        executor_user_id: uid(req),
+        ...staffActor(req),
         target_user_id,
         action: "change_role",
         reason: `${target.role_ref?.name ?? "user"} → ${roleName}`,
@@ -601,7 +595,6 @@ router.patch("/admin/users/:id/status", async (req, res) => {
   await requireAdmin(req);
   const target_user_id = id(req.params.id);
   const status = z.enum(["active", "deleted"]).parse(req.body.status);
-  const executor_id = uid(req);
   await serial(async (tx) => {
     await tx.$executeRaw`SELECT pg_advisory_xact_lock(7391022)`;
     const target = await tx.user.findUnique({
@@ -610,15 +603,6 @@ router.patch("/admin/users/:id/status", async (req, res) => {
     });
     if (!target) fail(404, "Пользователь не найден");
     if (target.account_status === status) return;
-    if (status === "deleted" && target_user_id === executor_id)
-      fail(409, "Нельзя удалить собственную учётную запись администратора");
-    if (status === "deleted" && target.role_ref?.name === "admin") {
-      const count = await tx.user.count({
-        where: { account_status: "active", role_ref: { name: "admin" } },
-      });
-      if (count <= 1)
-        fail(409, "Нельзя удалить последнего активного администратора");
-    }
     const now = new Date();
     if (status === "active")
       await tx.ban.updateMany({
@@ -636,8 +620,7 @@ router.patch("/admin/users/:id/status", async (req, res) => {
     });
     await tx.moderationEvent.create({
       data: {
-        executor_type: "user",
-        executor_user_id: executor_id,
+        ...staffActor(req),
         target_user_id,
         action: status === "deleted" ? "delete_account" : "restore_account",
       },
