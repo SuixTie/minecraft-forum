@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { SupportDesk } from "./support";
+import { ComplaintQueue } from "./complaints";
 import { api, json } from "./api";
 import type { Category, ForumSettings, List, Tag, User } from "./types";
 
@@ -12,22 +13,6 @@ type StaffUser = User & {
     ends_at: string | null;
     started_at: string;
   }[];
-};
-type Complaint = {
-  complaint_id: number;
-  reason: string;
-  explanation: string | null;
-  status: "pending" | "reviewed" | "resolved" | "rejected";
-  created_at: string;
-  reporter_ref: Pick<User, "user_id" | "username">;
-  target_topic_ref: { topic_id: number; title: string; status: string } | null;
-  target_message_ref: {
-    message_id: number;
-    body: string;
-    topic_id: number;
-    status: string;
-  } | null;
-  target_user_ref: Pick<User, "user_id" | "username"> | null;
 };
 type ReviewContent = {
   topic_id: number;
@@ -108,11 +93,9 @@ function StaffTabs({
 
 export function ModerationPanel() {
   const [tab, setTab] = useState("complaints");
-  const [status, setStatus] = useState("pending");
   const [page, setPage] = useState(1);
   const [query, setQuery] = useState("");
   const [appliedQuery, setAppliedQuery] = useState("");
-  const [complaints, setComplaints] = useState<List<Complaint> | null>(null);
   const [users, setUsers] = useState<List<StaffUser> | null>(null);
   const [events, setEvents] = useState<List<ModEvent> | null>(null);
   const [content, setContent] = useState<List<ReviewContent> | null>(null);
@@ -126,36 +109,32 @@ export function ModerationPanel() {
   const [duration, setDuration] = useState("7");
 
   useEffect(() => {
+    if (tab === "complaints" || tab === "support") return;
     let alive = true;
     setError("");
-    const params = new URLSearchParams({ page: String(page), status });
     const usersParams = new URLSearchParams({
       page: String(page),
       q: appliedQuery,
     });
     const load =
-      tab === "complaints"
-        ? api<List<Complaint>>("/mod/complaints?" + params).then((v) => {
-            if (alive) setComplaints(v);
+      tab === "users"
+        ? api<List<StaffUser>>("/mod/users?" + usersParams).then((v) => {
+            if (alive) setUsers(v);
           })
-        : tab === "users"
-          ? api<List<StaffUser>>("/mod/users?" + usersParams).then((v) => {
-              if (alive) setUsers(v);
+        : tab === "content"
+          ? api<List<ReviewContent>>(
+              `/mod/content?page=${page}&type=${contentType}&status=${contentStatus}`,
+            ).then((v) => {
+              if (alive) setContent(v);
             })
-          : tab === "content"
-            ? api<List<ReviewContent>>(
-                `/mod/content?page=${page}&type=${contentType}&status=${contentStatus}`,
-              ).then((v) => {
-                if (alive) setContent(v);
-              })
-            : api<List<ModEvent>>(`/mod/events?page=${page}`).then((v) => {
-                if (alive) setEvents(v);
-              });
+          : api<List<ModEvent>>(`/mod/events?page=${page}`).then((v) => {
+              if (alive) setEvents(v);
+            });
     load.catch((e) => alive && setError((e as Error).message));
     return () => {
       alive = false;
     };
-  }, [tab, page, status, appliedQuery, revision, contentType, contentStatus]);
+  }, [tab, page, appliedQuery, revision, contentType, contentStatus]);
 
   async function act(fn: () => Promise<unknown>) {
     if (busy) return false;
@@ -171,42 +150,6 @@ export function ModerationPanel() {
     } finally {
       setBusy(false);
     }
-  }
-  async function review(c: Complaint, next: Complaint["status"]) {
-    await act(() =>
-      api(`/mod/complaints/${c.complaint_id}`, json("PATCH", { status: next })),
-    );
-  }
-  async function targetAction(
-    c: Complaint,
-    action: "hide" | "restore" | "delete",
-  ) {
-    const content = c.target_topic_ref
-      ? "topic"
-      : c.target_message_ref
-        ? "message"
-        : null;
-    if (!content) return;
-    if (
-      action === "delete" &&
-      !confirm("Удалить материал из публичного доступа?")
-    )
-      return;
-    const status =
-      action === "hide"
-        ? "hidden"
-        : action === "restore"
-          ? content === "topic"
-            ? "open"
-            : "visible"
-          : "deleted";
-    const url =
-      content === "topic"
-        ? `/mod/topics/${c.target_topic_ref!.topic_id}/status`
-        : `/mod/messages/${c.target_message_ref!.message_id}/status`;
-    await act(() =>
-      api(url, json("PATCH", { status, reason: `Жалоба #${c.complaint_id}` })),
-    );
   }
   async function submitBan(e: React.FormEvent) {
     e.preventDefault();
@@ -264,214 +207,7 @@ export function ModerationPanel() {
         ]}
       />
       <ErrorLine value={error} />
-      {tab === "complaints" && (
-        <section className="staff-section">
-          <div className="staff-toolbar">
-            <label>
-              Статус жалоб
-              <select
-                value={status}
-                onChange={(e) => {
-                  setStatus(e.target.value);
-                  setPage(1);
-                }}
-              >
-                <option value="pending">Ожидают</option>
-                <option value="reviewed">Рассмотрены</option>
-                <option value="resolved">Решены</option>
-                <option value="rejected">Отклонены</option>
-              </select>
-            </label>
-          </div>
-          {complaints?.items.length ? (
-            complaints.items.map((c) => (
-              <article className="panel padded staff-card" key={c.complaint_id}>
-                <div className="staff-card-heading">
-                  <div>
-                    <h2>
-                      Жалоба #{c.complaint_id}: {c.reason}
-                    </h2>
-                    <p className="muted">
-                      От{" "}
-                      <Link to={`/users/${c.reporter_ref.user_id}`}>
-                        {c.reporter_ref.username}
-                      </Link>{" "}
-                      · {fmt(c.created_at)} · {c.status}
-                    </p>
-                  </div>
-                  <span className="status-pill">{c.status}</span>
-                </div>
-                {c.explanation && <p>{c.explanation}</p>}
-                <div className="staff-target">
-                  {c.target_topic_ref && (
-                    <>
-                      <b>Тема:</b>{" "}
-                      <Link to={`/topics/${c.target_topic_ref.topic_id}`}>
-                        {c.target_topic_ref.title}
-                      </Link>{" "}
-                      <span className="muted">
-                        ({c.target_topic_ref.status})
-                      </span>
-                    </>
-                  )}
-                  {c.target_message_ref && (
-                    <>
-                      <b>Сообщение #{c.target_message_ref.message_id}:</b>{" "}
-                      <Link
-                        to={`/topics/${c.target_message_ref.topic_id}?message=${c.target_message_ref.message_id}`}
-                      >
-                        {c.target_message_ref.body.slice(0, 220) ||
-                          "Удалённое сообщение"}
-                      </Link>
-                    </>
-                  )}
-                  {c.target_user_ref && (
-                    <>
-                      <b>Пользователь:</b>{" "}
-                      <Link to={`/users/${c.target_user_ref.user_id}`}>
-                        {c.target_user_ref.username}
-                      </Link>
-                    </>
-                  )}
-                  {!c.target_topic_ref &&
-                    !c.target_message_ref &&
-                    !c.target_user_ref && (
-                      <span className="muted">
-                        Целевой материал уже удалён.
-                      </span>
-                    )}
-                </div>
-                <div className="button-row staff-actions">
-                  {c.target_topic_ref && (
-                    <>
-                      <button
-                        className="secondary"
-                        disabled={busy}
-                        onClick={() =>
-                          targetAction(
-                            c,
-                            c.target_topic_ref!.status === "hidden"
-                              ? "restore"
-                              : "hide",
-                          )
-                        }
-                      >
-                        {c.target_topic_ref.status === "hidden"
-                          ? "Восстановить тему"
-                          : "Скрыть тему"}
-                      </button>
-                      <button
-                        className="danger-text"
-                        disabled={busy}
-                        onClick={() => targetAction(c, "delete")}
-                      >
-                        Удалить тему
-                      </button>
-                    </>
-                  )}
-                  {c.target_message_ref && (
-                    <>
-                      <button
-                        className="secondary"
-                        disabled={busy}
-                        onClick={() =>
-                          targetAction(
-                            c,
-                            c.target_message_ref!.status === "hidden"
-                              ? "restore"
-                              : "hide",
-                          )
-                        }
-                      >
-                        {c.target_message_ref.status === "hidden"
-                          ? "Восстановить сообщение"
-                          : "Скрыть сообщение"}
-                      </button>
-                      <button
-                        className="danger-text"
-                        disabled={busy}
-                        onClick={() => targetAction(c, "delete")}
-                      >
-                        Удалить сообщение
-                      </button>
-                    </>
-                  )}
-                  {c.target_user_ref && (
-                    <Link
-                      className="secondary"
-                      to={`/users/${c.target_user_ref.user_id}`}
-                    >
-                      Профиль
-                    </Link>
-                  )}
-                  {c.status === "pending" && (
-                    <>
-                      <button
-                        className="secondary"
-                        disabled={busy}
-                        onClick={() => review(c, "reviewed")}
-                      >
-                        Взять на рассмотрение
-                      </button>
-                      <button
-                        className="primary"
-                        disabled={busy}
-                        onClick={() => review(c, "resolved")}
-                      >
-                        Решено
-                      </button>
-                      <button
-                        className="secondary"
-                        disabled={busy}
-                        onClick={() => review(c, "rejected")}
-                      >
-                        Отклонить
-                      </button>
-                    </>
-                  )}
-                  {c.status === "reviewed" && (
-                    <button
-                      className="primary"
-                      disabled={busy}
-                      onClick={() => review(c, "resolved")}
-                    >
-                      Завершить рассмотрение
-                    </button>
-                  )}
-                </div>
-              </article>
-            ))
-          ) : (
-            <div className="panel padded muted">
-              {complaints ? "Жалоб с таким статусом нет." : "Загружаем жалобы…"}
-            </div>
-          )}
-          {complaints && (
-            <div className="staff-pagination">
-              <button
-                className="secondary"
-                disabled={page <= 1}
-                onClick={() => setPage((p) => p - 1)}
-              >
-                ← Назад
-              </button>
-              <span>
-                Страница {page} из{" "}
-                {pageCount(complaints.total, complaints.pageSize)}
-              </span>
-              <button
-                className="secondary"
-                disabled={
-                  page >= pageCount(complaints.total, complaints.pageSize)
-                }
-                onClick={() => setPage((p) => p + 1)}
-              >
-                Вперёд
-              </button>
-            </div>
-          )}
-        </section>
-      )}
+      {tab === "complaints" && <ComplaintQueue revision={revision} />}
       {tab === "users" && (
         <section className="staff-section">
           <form
@@ -713,8 +449,10 @@ export function ModerationPanel() {
                   <b>{e.action}</b>
                   <p>{e.reason || "Действие без примечания"}</p>
                   <small className="muted">
-                    {e.executor_admin_ref?.login || e.executor_user_ref?.username || "Система"} ·{" "}
-                    {fmt(e.created_at)}
+                    {e.executor_admin_ref?.login ||
+                      e.executor_user_ref?.username ||
+                      "Система"}{" "}
+                    · {fmt(e.created_at)}
                     {e.target_user_ref && (
                       <>
                         {" "}
@@ -1110,7 +848,14 @@ export function AdminPanel() {
                     <b>
                       <span
                         className="tag"
-                        style={t.color ? ({ color: `var(--tag-text, ${t.color})`, "--tag-color": t.color } as React.CSSProperties) : undefined}
+                        style={
+                          t.color
+                            ? ({
+                                color: `var(--tag-text, ${t.color})`,
+                                "--tag-color": t.color,
+                              } as React.CSSProperties)
+                            : undefined
+                        }
                       >
                         {t.name}
                       </span>
