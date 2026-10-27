@@ -1,5 +1,7 @@
 export interface User {
   user_id: number;
+  admin_id?: number;
+  account_type?: "admin";
   username: string;
   avatar_url: string | null;
   bio?: string | null;

@@ -25,7 +25,15 @@ export const authorSelect = {
   username: true,
   avatar_url: true,
 } as const;
-export type AuthRequest = Request & { uid: number; sid: string };
+export type AuthRequest = Request & { uid: number; sid: string; aid?: number };
+// Admin sessions have no users-table identity. uid=0 is never used as a DB key.
+export const isAdminSession = (req: unknown) => Boolean((req as AuthRequest).aid);
+export function staffActor(req: unknown) {
+  const { uid, aid } = req as AuthRequest;
+  return aid
+    ? { executor_type: "admin", executor_admin_id: aid, executor_user_id: null }
+    : { executor_type: "user", executor_user_id: uid, executor_admin_id: null };
+}
 export class HttpError extends Error {
   constructor(
     public status: number,
@@ -119,6 +127,23 @@ async function authenticate(req: Request) {
     issuer: "minecraft-forum",
     audience: "forum-web",
   }) as jwt.JwtPayload;
+  if (claims.kind === "admin") {
+    const aid = id(claims.sub), sid = z.uuid().parse(claims.jti);
+    const session = await db.adminSession.findUnique({
+      where: { token: sid },
+      include: { admin_ref: { include: { role_ref: true } } },
+    });
+    if (!session || session.admin_id !== aid || session.ended_at ||
+        session.admin_ref.account_status !== "active" || session.admin_ref.role_ref?.name !== "admin")
+      fail(401, "Войдите в аккаунт администратора");
+    await db.adminSession.update({
+      where: { token: sid }, data: { last_activity: new Date() },
+    });
+    Object.assign(req, { uid: 0, aid, sid });
+    return;
+  }
+  if (claims.kind !== undefined && claims.kind !== "user")
+    fail(401, "Неверный тип сессии");
   const uid = id(claims.sub),
     sid = z.uuid().parse(claims.jti);
   const session = await db.userSession.findUnique({
@@ -163,6 +188,11 @@ export async function optionalAuth(
 export async function auth(req: Request, res: Response, next: NextFunction) {
   try {
     await authenticate(req);
+    const path = req.originalUrl.split("?")[0].replace(/\/+$/, "");
+    if (isAdminSession(req) &&
+        !(path.startsWith("/api/admin/") || path.startsWith("/api/mod/") ||
+          (path === "/api/me" && req.method === "GET") || path === "/api/auth/logout"))
+      fail(403, "Аккаунт администратора предназначен только для управления форумом");
     next();
   } catch (e) {
     if (e instanceof HttpError) {
@@ -177,13 +207,14 @@ export async function auth(req: Request, res: Response, next: NextFunction) {
   }
 }
 export async function staffReader(req: Request) {
+  if (isAdminSession(req)) return true;
   const user_id = (req as Partial<AuthRequest>).uid;
   if (!user_id) return false;
   const user = await db.user.findUnique({
     where: { user_id },
     select: { role_ref: { select: { name: true } } },
   });
-  return ["moderator", "admin"].includes(user?.role_ref?.name ?? "");
+  return user?.role_ref?.name === "moderator";
 }
 export const cookieOptions = {
   httpOnly: true,
@@ -191,8 +222,8 @@ export const cookieOptions = {
   sameSite: "strict" as const,
   path: "/api",
 };
-export function setSession(res: Response, uid: number, sid: string) {
-  const token = jwt.sign({}, secret, {
+export function setSession(res: Response, uid: number, sid: string, kind: "user" | "admin" = "user") {
+  const token = jwt.sign({ kind }, secret, {
     subject: String(uid),
     jwtid: sid,
     expiresIn: "24h",

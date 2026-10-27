@@ -418,14 +418,14 @@ function App() {
   );
 }
 function Layout() {
-  const { user } = useContext(Auth),
+  const { user, setUser } = useContext(Auth),
     forumSettings = useContext(ForumSettingsContext),
     nav = useNavigate(),
     location = useLocation();
   const [search, setSearch] = useState(""),
     [rev, setRev] = useState(0);
   const notices = useLoad<List<Notice> & { unread: number }>(
-    user ? "/notifications" : "/catalog",
+    user && !user.admin_id ? "/notifications" : "/catalog",
     rev,
   );
   useEffect(() => {
@@ -480,7 +480,7 @@ function Layout() {
           <div className="header-actions">
             {user ? (
               <>
-                <NavLink
+                {!user.admin_id && <NavLink
                   className="notification-link"
                   to="/notifications"
                   aria-label={`Уведомления, непрочитанных: ${notices.data?.unread ?? 0}`}
@@ -489,7 +489,7 @@ function Layout() {
                   {(notices.data?.unread ?? 0) > 0 && (
                     <b>{notices.data!.unread}</b>
                   )}
-                </NavLink>
+                </NavLink>}
                 {user.role_ref?.name === "admin" && (
                   <Link className="secondary staff-shortcut" to="/admin">
                     Админ-панель
@@ -500,10 +500,19 @@ function Layout() {
                     Модерация
                   </Link>
                 )}
-                <Link to="/profile" className="profile-link">
+                <Link to={user.admin_id ? "/admin" : "/profile"} className="profile-link">
                   <Avatar user={user} />
                   <span>{user.username}</span>
                 </Link>
+                {user.admin_id && (
+                  <button className="secondary" onClick={async () => {
+                    try {
+                      await api("/auth/logout", json("POST"));
+                      setUser(null);
+                      nav("/auth");
+                    } catch (e) { window.alert((e as Error).message); }
+                  }}>Выйти</button>
+                )}
               </>
             ) : (
               <>
@@ -528,7 +537,7 @@ function Layout() {
               ["/forum", "chat", "Форум"],
               ["/search", "search", "Поиск"],
               ["/help", "document", "Правила и помощь"],
-              ...(user
+              ...(user && !user.admin_id
                 ? [
                     ["/profile", "user", "Мой профиль"],
                     ["/bookmarks", "bookmark", "Закладки"],
@@ -667,6 +676,7 @@ function RequireAuth({
       </section>
     );
   const current = user.role_ref?.name || "user";
+  if (user.admin_id && !role) return <Navigate to="/admin" replace />;
   if (role === "admin" && current !== "admin")
     return (
       <section className="panel padded">
@@ -714,23 +724,22 @@ function AuthScreen() {
     }
     setBusy(true);
     try {
-      setUser(
-        await api<User>(
+      const signedIn = await api<User>(
           register ? "/auth/register" : "/auth/login",
           json(
             "POST",
             register ? { username, email, password } : { login, password },
           ),
-        ),
-      );
-      nav("/forum");
+        );
+      setUser(signedIn);
+      nav(signedIn.admin_id ? "/admin" : "/forum");
     } catch (e) {
       setError((e as Error).message);
     } finally {
       setBusy(false);
     }
   }
-  if (user) return <Navigate to="/forum" replace />;
+  if (user) return <Navigate to={user.admin_id ? "/admin" : "/forum"} replace />;
   return (
     <div className="auth-page">
       <section className="auth-card">
@@ -980,14 +989,15 @@ function Filters({
   );
 }
 function HomePage() {
+  const { user } = useContext(Auth);
   const topics = useLoad<List<Topic>>("/topics?sort=activity");
   return (
     <>
       <div className="page-heading">
         <h1>Главная</h1>
-        <Link className="secondary" to="/new">
+        {!user?.admin_id && <Link className="secondary" to="/new">
           ＋ Создать тему
-        </Link>
+        </Link>}
       </div>
       <section className="home-links" aria-label="Разделы форума">
         {[
@@ -1009,7 +1019,7 @@ function HomePage() {
             "Мой профиль",
             "Ваши темы, сохранённые обсуждения и настройки.",
           ],
-        ].map(([to, icon, title, description]) => (
+        ].filter(([to]) => !user?.admin_id || to !== "/profile").map(([to, icon, title, description]) => (
           <Link className="home-row" to={to} key={to}>
             <Icon name={icon} />
             <div>
@@ -1114,6 +1124,7 @@ function SettingsPage() {
 }
 function ForumPage({ bookmarks = false }: { bookmarks?: boolean }) {
   const { category } = useParams(),
+    { user } = useContext(Auth),
     [params, setParams] = useSearchParams(),
     { categories } = useContext(Catalog);
   const p = new URLSearchParams(params);
@@ -1137,7 +1148,7 @@ function ForumPage({ bookmarks = false }: { bookmarks?: boolean }) {
           )}
         </div>
         <div className="heading-actions">
-          <Link
+          {!user?.admin_id && <Link
             className={
               !category && !bookmarks ? "primary square-action" : "primary"
             }
@@ -1146,7 +1157,7 @@ function ForumPage({ bookmarks = false }: { bookmarks?: boolean }) {
             to={"/new" + (category ? "?category=" + category : "")}
           >
             {!category && !bookmarks ? <Icon name="plus" /> : "＋ Создать тему"}
-          </Link>
+          </Link>}
           {!category && !bookmarks && (
             <Link
               className="primary square-action"
@@ -2085,6 +2096,7 @@ function MessageCard({
     [busy, setBusy] = useState(false),
     [showEmoji, setShowEmoji] = useState(false);
   const own = message.author_id === user?.user_id,
+    participant = Boolean(user && !user.admin_id),
     visible = message.status === "visible",
     isMod = ["moderator", "admin"].includes(user?.role_ref?.name || "");
   async function action(fn: () => Promise<unknown>) {
@@ -2190,7 +2202,7 @@ function MessageCard({
                   const entries = message.reaction_message_id_links.filter(
                     (x) => x.emoji === emoji,
                   );
-                  return user ? (
+                  return user && participant ? (
                     <button
                       disabled={busy}
                       className={
@@ -2220,7 +2232,7 @@ function MessageCard({
                     </span>
                   );
                 })}
-                {user && (
+                {participant && (
                   <button
                     className="icon"
                     aria-label="Добавить реакцию"
@@ -2230,7 +2242,7 @@ function MessageCard({
                     ☺＋
                   </button>
                 )}
-                {user && showEmoji && (
+                {participant && showEmoji && (
                   <Modal title="Добавить реакцию" className="emoji-dialog" onClose={() => setShowEmoji(false)}>
                     <Suspense fallback={<p role="status">Загрузка эмодзи…</p>}>
                       <EmojiPicker busy={busy} onSelect={(emoji) => {
@@ -2245,7 +2257,7 @@ function MessageCard({
                 )}
               </div>
               <div className="button-row">
-                {!closed && user && (
+                {!closed && participant && (
                   <button
                     className="text-button"
                     onClick={() => onReply(message)}
@@ -2288,7 +2300,7 @@ function MessageCard({
                         Удалить
                       </button>
                     )}
-                    {!own && user && (
+                    {!own && participant && (
                       <button onClick={() => setReport(true)}>
                         Пожаловаться
                       </button>
@@ -2475,7 +2487,7 @@ function TopicPage() {
   if (!data) return null;
   const topic = data.topic,
     closed = topic.status === "closed",
-    readOnly = ["closed", "hidden", "deleted"].includes(topic.status);
+    readOnly = Boolean(user?.admin_id) || ["closed", "hidden", "deleted"].includes(topic.status);
   const byParent = new Map<number | null, Message[]>();
   for (const m of data.messages) {
     const a = byParent.get(m.parent_message_id) || [];
@@ -2547,7 +2559,7 @@ function TopicPage() {
       <section className="topic-header">
         <h1>{topic.title}</h1>
         <div className="topic-controls">
-          {user && (
+          {user && !user.admin_id && (
             <>
               <button
                 disabled={busy}
@@ -2748,7 +2760,7 @@ function TopicPage() {
           />
           {readOnly ? (
             <div className="panel padded muted">
-              Тема закрыта для новых сообщений.
+              {user?.admin_id ? "Аккаунт администратора используется только для управления форумом." : "Тема закрыта для новых сообщений."}
             </div>
           ) : user ? (
             <section ref={composer} className="panel padded composer">
@@ -2832,9 +2844,9 @@ function TopicPage() {
             {topic.edition}
             {topic.game_version ? " · " + topic.game_version : ""}
           </p>
-          <Link className="text-button" to={user ? "/new" : "/auth"}>
+          {!user?.admin_id && <Link className="text-button" to={user ? "/new" : "/auth"}>
             {user ? "Создать тему" : "Войти, чтобы создать тему"}
-          </Link>
+          </Link>}
         </aside>
       </div>
       {report && (
@@ -2910,11 +2922,11 @@ function Profile({ self = false }: { self?: boolean }) {
           <button className="secondary" onClick={() => setEditing(true)}>
             Редактировать профиль
           </button>
-        ) : (
+        ) : !user?.admin_id ? (
           <button className="secondary" onClick={() => setReport(true)}>
             Пожаловаться
           </button>
-        )}
+        ) : null}
       </section>
       <p className="profile-bio">
         {data.bio || "Игрок пока ничего не рассказал о себе."}

@@ -8,6 +8,10 @@ try {
     where: { started_at: { lt: cutoff }, ended_at: null },
     data: { ended_at: new Date() },
   });
+  const adminSessions = await db.adminSession.updateMany({
+    where: { started_at: { lt: cutoff }, ended_at: null },
+    data: { ended_at: new Date() },
+  });
   const candidates = await db.upload.findMany({
     where: { created_at: { lt: cutoff }, attachment_upload_id_links: { none: {} }, support_attachments: { none: {} } },
   });
@@ -32,7 +36,7 @@ try {
       removed++;
     }
   }
-  console.log(JSON.stringify({ sessionsClosed: result.count, unusedFilesRemoved: removed }));
+  console.log(JSON.stringify({ sessionsClosed: result.count, adminSessionsClosed: adminSessions.count, unusedFilesRemoved: removed }));
 } finally {
   await db.$disconnect();
 }

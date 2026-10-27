@@ -3,6 +3,8 @@ import { rateLimit } from "express-rate-limit";
 import { z } from "zod";
 import {
   auth,
+  isAdminSession,
+  staffActor,
   db,
   fail,
   id,
@@ -117,12 +119,15 @@ router.patch("/mod/support/:id", auth, async (req, res) => {
     if (!exists) fail(404, "Обращение не найдено");
     const updated = await tx.supportTicket.update({
       where: { ticket_id },
-      data: { ...input, answered_by: uid(req) },
+      data: {
+        ...input,
+        answered_by: isAdminSession(req) ? null : uid(req),
+        answered_by_admin_id: (req as AuthRequest).aid ?? null,
+      },
     });
     await tx.moderationEvent.create({
       data: {
-        executor_type: "user",
-        executor_user_id: uid(req),
+        ...staffActor(req),
         target_user_id: exists.requester_id,
         action: "support_reply",
         reason: `Обращение #${ticket_id}: ${input.status}`,

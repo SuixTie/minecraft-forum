@@ -56,10 +56,28 @@ model Admin {
   role_id Int? 
   login String @unique @db.VarChar(50)
   password_hash String @db.VarChar(255)
+  account_status String @default("active") @db.VarChar(20)
+  created_at DateTime @default(now()) @db.Timestamptz(6)
   role_ref Role? @relation("admin_role_id", fields: [role_id], references: [role_id], onDelete: SetNull)
   complaint_reviewed_by_links Complaint[] @relation("complaint_reviewed_by")
   ban_admin_id_links Ban[] @relation("ban_admin_id")
+  sessions AdminSession[]
+  events ModerationEvent[]
+  support_answers SupportTicket[] @relation("support_admin_responder")
   @@map("admin")
+  @@schema("forum_schema")
+}
+
+model AdminSession {
+  session_id Int @id @default(autoincrement())
+  admin_id Int
+  token String @unique @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  started_at DateTime @default(now()) @db.Timestamptz(6)
+  ended_at DateTime? @db.Timestamptz(6)
+  last_activity DateTime @default(now()) @db.Timestamptz(6)
+  admin_ref Admin @relation(fields: [admin_id], references: [admin_id], onDelete: Cascade)
+  @@index([admin_id])
+  @@map("admin_session")
   @@schema("forum_schema")
 }
 
@@ -262,6 +280,7 @@ model ModerationEvent {
   event_id Int @id @default(autoincrement())
   executor_type String @db.VarChar(20)
   executor_user_id Int? 
+  executor_admin_id Int?
   topic_id Int? 
   message_id Int? 
   target_user_id Int? 
@@ -270,6 +289,7 @@ model ModerationEvent {
   reason String? 
   created_at DateTime @default(now()) @db.Timestamptz(6)
   executor_user_ref User? @relation("moderation_event_executor_user_id", fields: [executor_user_id], references: [user_id], onDelete: SetNull)
+  executor_admin_ref Admin? @relation(fields: [executor_admin_id], references: [admin_id], onDelete: SetNull)
   topic_ref Topic? @relation("moderation_event_topic_id", fields: [topic_id], references: [topic_id], onDelete: SetNull)
   message_ref Message? @relation("moderation_event_message_id", fields: [message_id], references: [message_id], onDelete: SetNull)
   target_user_ref User? @relation("moderation_event_target_user_id", fields: [target_user_id], references: [user_id], onDelete: SetNull)
@@ -345,11 +365,13 @@ model SupportTicket {
   status String @default("open") @db.VarChar(20)
   answer String?
   answered_by Int?
+  answered_by_admin_id Int?
   consent_at DateTime @default(now()) @db.Timestamptz(6)
   created_at DateTime @default(now()) @db.Timestamptz(6)
   updated_at DateTime @default(now()) @updatedAt @db.Timestamptz(6)
   requester User @relation("support_requester", fields: [requester_id], references: [user_id], onDelete: Restrict)
   responder User? @relation("support_responder", fields: [answered_by], references: [user_id], onDelete: SetNull)
+  admin_responder Admin? @relation("support_admin_responder", fields: [answered_by_admin_id], references: [admin_id], onDelete: SetNull)
   attachments SupportAttachment[]
   @@index([requester_id, created_at])
   @@index([status, created_at])
