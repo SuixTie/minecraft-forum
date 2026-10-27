@@ -733,17 +733,6 @@ function AuthScreen() {
   if (user) return <Navigate to="/forum" replace />;
   return (
     <div className="auth-page">
-      <header className="auth-top">
-        <a
-          className="auth-brand"
-          href="/"
-          aria-label="Minecraft форум — главная"
-          title="Главная"
-        >
-          <ForumLogo />
-          <span>Minecraft форум</span>
-        </a>
-      </header>
       <section className="auth-card">
         <div className="auth-symbol">
           <Icon name="user" />
