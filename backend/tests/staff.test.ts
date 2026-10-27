@@ -1,6 +1,7 @@
 import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import request from 'supertest';
+import bcrypt from 'bcrypt';
 const url = process.env.TEST_DATABASE_URL;
 if (!url || !new URL(url).pathname.endsWith('_test')) throw new Error('Use a separate _test database');
 process.env.DATABASE_URL = url;
@@ -18,15 +19,21 @@ const patch = (a: Agent, p: string, body: unknown) => a.patch('/api' + p).set('O
 const del = (a: Agent, p: string) => a.delete('/api' + p).set('Origin', origin);
 let adminId: number, modId: number, userId: number, victimId: number, category: number, secondCategory: number, topic: number, message: number, complaint: number, fileUrl: string;
 before(async () => {
-  await db.$executeRawUnsafe('TRUNCATE forum_schema.role, forum_schema.users, forum_schema.category, forum_schema.tag, forum_schema.forum_settings, forum_schema.banned_words RESTART IDENTITY CASCADE');
+  await db.$executeRawUnsafe('TRUNCATE forum_schema.admin, forum_schema.role, forum_schema.users, forum_schema.category, forum_schema.tag, forum_schema.forum_settings, forum_schema.banned_words RESTART IDENTITY CASCADE');
   category = (await db.category.create({ data: { name: 'Основной раздел' } })).category_id;
   secondCategory = (await db.category.create({ data: { name: 'Второй раздел' } })).category_id;
-  for (const [a, name, role] of [[admin, 'Admin', 'admin'], [mod, 'Moderator', 'moderator'], [user, 'Player', 'user'], [victim, 'Visitor', 'user']] as const) {
+  const adminRole = await db.role.create({ data: { name: 'admin' } });
+  adminId = (await db.admin.create({ data: {
+    login: 'Admin', password_hash: await bcrypt.hash(password, 12), role_id: adminRole.role_id,
+  } })).admin_id;
+  const signedIn = await post(admin, '/auth/login', { login: 'Admin', password }).expect(200);
+  assert.equal(signedIn.body.admin_id, adminId);
+  assert.equal(signedIn.body.user_id, 0);
+  for (const [a, name, role] of [[mod, 'Moderator', 'moderator'], [user, 'Player', 'user'], [victim, 'Visitor', 'user']] as const) {
     const r = await post(a, '/auth/register', { username: name, email: `${name.toLowerCase()}@example.test`, password }).expect(201);
     const row = await db.role.upsert({ where: { name: role }, create: { name: role }, update: {} });
     await db.user.update({ where: { user_id: r.body.user_id }, data: { role_id: row.role_id } });
-    if (role === 'admin') adminId = r.body.user_id;
-    else if (role === 'moderator') modId = r.body.user_id;
+    if (role === 'moderator') modId = r.body.user_id;
     else if (name === 'Player') userId = r.body.user_id;
     else victimId = r.body.user_id;
   }
@@ -151,8 +158,8 @@ test('Forum settings are enforced by server, including registration and attachme
   await patch(admin, '/admin/settings', { max_file_size_mb: 100 }).expect(400);
   await patch(admin, '/admin/settings', { registration_enabled: true, allowed_file_types: ['text/plain', 'image/png'], max_file_size_mb: 10, max_attachments_per_message: 5 }).expect(200);
 });
-test('Roles change immediately and cannot remove the last active administrator', async () => {
-  await patch(admin, `/admin/users/${adminId}/role`, { role: 'user' }).expect(409);
+test('Only user/moderator roles can be assigned; admin is a separate account', async () => {
+  await patch(admin, `/admin/users/${userId}/role`, { role: 'admin' }).expect(400);
   await patch(admin, `/admin/users/${userId}/role`, { role: 'moderator' }).expect(200);
   await user.get('/api/mod/complaints').expect(200);
   await patch(admin, `/admin/users/${userId}/role`, { role: 'user' }).expect(200);
@@ -167,7 +174,8 @@ test('Timed bans revoke sessions, expose reason on login and expire automaticall
   await db.ban.updateMany({ where: { banned_user_id: victimId, unban_date: null }, data: { ends_at: new Date(Date.now() - 1000) } });
   await post(victim, '/auth/login', { login: 'Visitor', password }).expect(200);
   await post(victim, `/topics/${topic}/messages`, { body: 'После окончания блокировки' }).expect(201);
-  await post(mod, `/mod/users/${adminId}/ban`, { reason: 'Нельзя', duration_days: 1 }).expect(403);
+  // Matching numeric IDs in different tables do not identify the same principal.
+  assert.equal((await db.admin.findUniqueOrThrow({ where: { admin_id: adminId } })).account_status, 'active');
   await post(mod, `/mod/users/${modId}/ban`, { reason: 'Нельзя', duration_days: 1 }).expect(400);
 });
 test('Permanent bans can be lifted manually', async () => {
@@ -180,11 +188,11 @@ test('Account deletion revokes sessions, restoration permits a fresh login', asy
   await patch(admin, `/admin/users/${victimId}/status`, { status: 'deleted' }).expect(200);
   await victim.get('/api/me').expect(401);
   await post(victim, '/auth/login', { login: 'Visitor', password }).expect(401);
-  await patch(admin, `/admin/users/${victimId}/role`, { role: 'admin' }).expect(409);
+  await patch(admin, `/admin/users/${victimId}/role`, { role: 'moderator' }).expect(409);
   await post(mod, `/mod/users/${victimId}/unban`, {}).expect(409);
   await patch(admin, `/admin/users/${victimId}/status`, { status: 'active' }).expect(200);
   await post(victim, '/auth/login', { login: 'Visitor', password }).expect(200);
-  await patch(admin, `/admin/users/${adminId}/status`, { status: 'deleted' }).expect(409);
+  assert.equal(await db.admin.count({ where: { admin_id: adminId, account_status: 'active' } }), 1);
 });
 test('Daily unique activity is durable, deduplicated and UTC-ordered', async () => {
   await recordActivity(userId); await recordActivity(userId);
@@ -199,13 +207,13 @@ test('Daily unique activity is durable, deduplicated and UTC-ordered', async () 
   assert.equal(rows[0].day, today.slice(0, 7) + '-01');
   assert.equal(rows.at(-1).day, today);
   assert.ok(rows.every((x: { day: string; count: number | null }) => x.count === null || (Number.isInteger(x.count) && x.count >= 0)));
-  assert.ok(rows.at(-1).count >= 4);
+  assert.ok(rows.at(-1).count >= 3);
 });
 test('Admin statistics expose totals without credentials', async () => {
   const stats = (await admin.get('/api/admin/stats').expect(200)).body;
-  assert.ok(stats.users >= 4); assert.ok(stats.topics >= 1); assert.ok(stats.messages >= 2);
+  assert.ok(stats.users >= 3); assert.ok(stats.topics >= 1); assert.ok(stats.messages >= 2);
   const list = (await admin.get('/api/admin/users?q=Admin').expect(200)).body;
-  assert.ok(list.total >= 1); assert.ok(!JSON.stringify(list).includes('password_hash'));
+  assert.equal(list.total, 0); assert.ok(!JSON.stringify(list).includes('password_hash'));
 });
 let supportTicket: number, supportFile: string;
 test('Support requests require consent, isolate personal data and claim private attachments', async () => {
@@ -247,4 +255,80 @@ test('Cleanup does not remove old support attachments', async () => {
   const { execFile } = await import('node:child_process');
   await promisify(execFile)(process.execPath, ['dist/src/maintenance.js'], { cwd: process.cwd(), env: process.env });
   await user.get(supportFile).expect(200);
+});
+
+test('Admin credentials and sessions live only in admin tables; user actions are forbidden', async () => {
+  assert.equal(await db.user.count({ where: { username: 'Admin' } }), 0);
+  assert.equal(await db.adminSession.count({ where: { admin_id: adminId, ended_at: null } }), 1);
+  const me = (await admin.get('/api/me').expect(200)).body;
+  assert.equal(me.account_type, 'admin');
+  assert.equal(me.admin_id, adminId);
+  assert.equal(me.user_id, 0);
+  assert.ok(!JSON.stringify(me).includes('password_hash'));
+  await post(request.agent(app), '/auth/login', { login: 'Admin', password: 'wrong-password' }).expect(401);
+  await post(request.agent(app), '/auth/register', { username: 'aDmIn', email: 'collision@example.test', password }).expect(409);
+  await patch(user, '/me', { username: 'aDmIn', bio: '' }).expect(409);
+  for (const p of ['/topics', `/topics/${topic}/messages`, `/messages/${message}/reactions`, '/complaints', '/support']) {
+    await post(admin, p, {}).expect(403);
+  }
+  await patch(admin, '/me', { username: 'ChangedAdmin', bio: '' }).expect(403);
+  await admin.put(`/api/topics/${topic}/bookmark`).set('Origin', origin).send({ active: true }).expect(403);
+  await admin.get('/api/notifications').expect(403);
+  await admin.get('/api/support').expect(403);
+  await admin.post('/api/uploads').set('Origin', origin).attach('file', Buffer.from('admin cannot upload'), 'admin.txt').expect(403);
+  await admin.get('/api/admin/stats').expect(200);
+  await admin.get('/api/mod/content').expect(200);
+});
+
+test('Administrator moderation and support retain admin attribution, not a colliding user ID', async () => {
+  const complaint = await post(victim, '/complaints', { target_type: 'topic', target_id: topic, reason: 'Проверка админа' }).expect(201);
+  await patch(admin, `/mod/complaints/${complaint.body.complaint_id}`, { status: 'resolved' }).expect(200);
+  const reviewed = await db.complaint.findUniqueOrThrow({ where: { complaint_id: complaint.body.complaint_id } });
+  assert.equal(reviewed.reviewed_by, adminId);
+  assert.equal(reviewed.reviewed_by_user_id, null);
+  await post(admin, `/mod/users/${victimId}/ban`, { reason: 'Проверка отдельного админа', duration_days: 1 }).expect(200);
+  const ban = await db.ban.findFirstOrThrow({ where: { banned_user_id: victimId, unban_date: null } });
+  assert.equal(ban.admin_id, adminId);
+  assert.equal(ban.moderator_user_id, null);
+  await post(admin, `/mod/users/${victimId}/unban`, {}).expect(200);
+  await patch(admin, `/mod/support/${supportTicket}`, { status: 'closed', answer: 'Ответ отдельного администратора' }).expect(200);
+  const ticket = await db.supportTicket.findUniqueOrThrow({ where: { ticket_id: supportTicket } });
+  assert.equal(ticket.answered_by_admin_id, adminId);
+  assert.equal(ticket.answered_by, null);
+  await admin.get(supportFile).expect(200);
+  const events = (await admin.get('/api/mod/events').expect(200)).body.items;
+  assert.ok(events.some((e: { executor_admin_ref?: { login: string } }) => e.executor_admin_ref?.login === 'Admin'));
+  assert.equal(await db.moderationEvent.count({ where: { executor_type: 'admin', executor_admin_id: adminId, executor_user_id: { not: null } } }), 0);
+});
+
+test('A users-table admin role alone cannot grant administrative access', async () => {
+  const row = await db.role.findUniqueOrThrow({ where: { name: 'admin' } });
+  const previous = await db.user.findUniqueOrThrow({ where: { user_id: userId } });
+  await db.user.update({ where: { user_id: userId }, data: { role_id: row.role_id } });
+  try {
+    await user.get('/api/admin/stats').expect(403);
+    await user.get('/api/mod/complaints').expect(403);
+  } finally {
+    await db.user.update({ where: { user_id: userId }, data: { role_id: previous.role_id } });
+  }
+});
+
+test('Admin logout revokes the admin session and cannot be bypassed by changing JWT kind', async () => {
+  const { default: jwt } = await import('jsonwebtoken');
+  const temp = request.agent(app);
+  const login = await post(temp, '/auth/login', { login: 'Admin', password }).expect(200);
+  const cookie = login.headers['set-cookie'][0].split(';')[0];
+  const raw = decodeURIComponent(cookie.slice('session='.length));
+  const claims = jwt.verify(raw, process.env.JWT_SECRET!) as import('jsonwebtoken').JwtPayload;
+  const { kind, ...userClaims } = claims;
+  const forgedUser = jwt.sign(userClaims, process.env.JWT_SECRET!);
+  await request(app).get('/api/admin/stats').set('Cookie', `session=${forgedUser}`).expect(401);
+  await db.admin.update({ where: { admin_id: adminId }, data: { account_status: 'disabled' } });
+  await temp.get('/api/me').expect(401);
+  await db.admin.update({ where: { admin_id: adminId }, data: { account_status: 'active' } });
+  await post(temp, '/auth/login', { login: 'Admin', password }).expect(200);
+  const active = await db.adminSession.findMany({ where: { admin_id: adminId, ended_at: null } });
+  await post(temp, '/auth/logout', {}).expect(204);
+  assert.equal(await db.adminSession.count({ where: { admin_id: adminId, ended_at: null } }), active.length - 1);
+  await temp.get('/api/me').expect(401);
 });
