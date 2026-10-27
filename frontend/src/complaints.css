@@ -20,6 +20,7 @@
   overflow-wrap: anywhere;
 }
 .complaint-evidence {
+  display: block;
   margin-block: 20px;
 }
 .complaint-evidence h3 {
