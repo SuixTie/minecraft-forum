@@ -113,7 +113,7 @@ test('Moderator can delete and restore material, invalid IDs/status are rejected
 test('Complaint decisions retain reviewer and audit event; journal and queue are paginated', async () => {
   complaint = (await post(user, '/complaints', { target_type: 'message', target_id: message, reason: 'Проверка' }).expect(201)).body.complaint_id;
   await patch(mod, `/mod/complaints/${complaint}`, { status: 'reviewed' }).expect(200);
-  await patch(mod, `/mod/complaints/${complaint}`, { status: 'resolved' }).expect(200);
+  await patch(mod, `/mod/complaints/${complaint}`, { status: 'resolved', reason: 'Нарушение подтверждено проверкой' }).expect(200);
   const saved = await db.complaint.findUniqueOrThrow({ where: { complaint_id: complaint } });
   assert.equal(saved.reviewed_by_user_id, modId);
   assert.ok(await db.moderationEvent.count({ where: { action: 'complaint_resolved' } }));
@@ -282,7 +282,8 @@ test('Admin credentials and sessions live only in admin tables; user actions are
 
 test('Administrator moderation and support retain admin attribution, not a colliding user ID', async () => {
   const complaint = await post(victim, '/complaints', { target_type: 'topic', target_id: topic, reason: 'Проверка админа' }).expect(201);
-  await patch(admin, `/mod/complaints/${complaint.body.complaint_id}`, { status: 'resolved' }).expect(200);
+  await patch(admin, `/mod/complaints/${complaint.body.complaint_id}`, { status: 'reviewed' }).expect(200);
+  await patch(admin, `/mod/complaints/${complaint.body.complaint_id}`, { status: 'resolved', reason: 'Проверено администратором' }).expect(200);
   const reviewed = await db.complaint.findUniqueOrThrow({ where: { complaint_id: complaint.body.complaint_id } });
   assert.equal(reviewed.reviewed_by, adminId);
   assert.equal(reviewed.reviewed_by_user_id, null);
