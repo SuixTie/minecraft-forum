@@ -44,6 +44,7 @@ type ModEvent = {
   reason: string | null;
   created_at: string;
   executor_user_ref: { user_id: number; username: string } | null;
+  executor_admin_ref?: { admin_id: number; login: string } | null;
   target_user_ref: { user_id: number; username: string } | null;
   topic_ref: { topic_id: number; title: string } | null;
 };
@@ -712,7 +713,7 @@ export function ModerationPanel() {
                   <b>{e.action}</b>
                   <p>{e.reason || "Действие без примечания"}</p>
                   <small className="muted">
-                    {e.executor_user_ref?.username || "Система"} ·{" "}
+                    {e.executor_admin_ref?.login || e.executor_user_ref?.username || "Система"} ·{" "}
                     {fmt(e.created_at)}
                     {e.target_user_ref && (
                       <>
@@ -1200,7 +1201,6 @@ export function AdminPanel() {
                   >
                     <option value="user">Пользователь</option>
                     <option value="moderator">Модератор</option>
-                    <option value="admin">Администратор</option>
                   </select>
                 </label>
                 <button
