@@ -1,0 +1,71 @@
+.complaint-review {
+  width: min(760px, calc(100vw - 32px));
+  max-width: calc(100vw - 32px);
+  max-height: calc(100dvh - 32px);
+  box-sizing: border-box;
+  overflow: auto;
+  overflow-wrap: anywhere;
+}
+.complaint-review .modal-heading {
+  align-items: flex-start;
+}
+.complaint-review .modal-heading h2 {
+  margin: 0;
+}
+.complaint-review .modal-heading button {
+  flex-shrink: 0;
+}
+.complaint-text {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.complaint-evidence {
+  display: block;
+  margin-block: 20px;
+}
+.complaint-evidence h3 {
+  margin-top: 0;
+}
+.complaint-review .complaint-form {
+  display: grid;
+  gap: 18px;
+}
+.complaint-review .complaint-form label {
+  display: grid;
+  gap: 8px;
+  min-width: 0;
+  margin: 0;
+}
+.complaint-form textarea {
+  min-height: 110px;
+}
+.complaint-form fieldset {
+  min-width: 0;
+  display: grid;
+  gap: 16px;
+}
+.complaint-review .complaint-form .complaint-check {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  text-align: left;
+}
+.complaint-check input {
+  width: 18px;
+  height: 18px;
+  flex-shrink: 0;
+}
+.complaint-close {
+  margin-top: 24px;
+  display: flex;
+  justify-content: flex-end;
+}
+@media (max-width: 600px) {
+  .complaint-review {
+    padding: 20px 16px;
+  }
+  .complaint-review .button-row {
+    flex-direction: column;
+    align-items: stretch;
+  }
+}

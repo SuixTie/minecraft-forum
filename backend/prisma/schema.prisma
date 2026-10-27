@@ -240,6 +240,12 @@ model Complaint {
   status String @default("pending") @db.VarChar(20)
   reviewed_by Int? 
   reviewed_by_user_id Int?
+  review_started_at DateTime? @db.Timestamptz(6)
+  decision_at DateTime? @db.Timestamptz(6)
+  decision_reason String?
+  content_action String @default("none") @db.VarChar(10)
+  ban_id Int?
+  ban_ref Ban? @relation("complaint_ban", fields: [ban_id], references: [ban_id], onDelete: SetNull)
   created_at DateTime @default(now()) @db.Timestamptz(6)
   reporter_ref User @relation("complaint_reporter_id", fields: [reporter_id], references: [user_id], onDelete: Restrict)
   target_topic_ref Topic? @relation("complaint_target_topic_id", fields: [target_topic_id], references: [topic_id], onDelete: SetNull)
@@ -263,6 +269,7 @@ model Ban {
   banned_user_ref User @relation("ban_banned_user_id", fields: [banned_user_id], references: [user_id], onDelete: Cascade)
   admin_ref Admin? @relation("ban_admin_id", fields: [admin_id], references: [admin_id], onDelete: Restrict)
   moderator_ref User? @relation("ban_moderator_user_id", fields: [moderator_user_id], references: [user_id], onDelete: SetNull)
+  complaints Complaint[] @relation("complaint_ban")
   @@map("ban")
   @@schema("forum_schema")
 }

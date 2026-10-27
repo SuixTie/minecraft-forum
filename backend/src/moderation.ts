@@ -1,5 +1,6 @@
 import { Router } from "express";
 import { z } from "zod";
+import { complaintRouter } from "./complaints.js";
 import {
   auth,
   isAdminSession,
@@ -17,6 +18,7 @@ import {
 
 export const router = Router();
 router.use(auth);
+router.use("/mod/complaints", complaintRouter);
 const uid = (req: unknown) => (req as AuthRequest).uid;
 const aid = (req: unknown) => (req as AuthRequest).aid;
 
@@ -133,73 +135,6 @@ router.get("/mod/content", async (req, res) => {
     ]);
     res.json({ items, total, page: p, pageSize: 20 });
   }
-});
-
-// List complaints
-router.get("/mod/complaints", async (req, res) => {
-  await requireMod(req);
-  const p = page(req.query.page);
-  const statusVal = req.query.status;
-  const status = statusVal
-    ? z.enum(["pending", "reviewed", "resolved", "rejected"]).parse(statusVal)
-    : undefined;
-  const where = status ? { status } : {};
-  const [items, total] = await db.$transaction([
-    db.complaint.findMany({
-      where,
-      orderBy: { complaint_id: "desc" },
-      take: 20,
-      skip: (p - 1) * 20,
-      include: {
-        reporter_ref: { select: { user_id: true, username: true } },
-        target_topic_ref: {
-          select: { topic_id: true, title: true, status: true },
-        },
-        target_message_ref: {
-          select: {
-            message_id: true,
-            body: true,
-            topic_id: true,
-            status: true,
-          },
-        },
-        target_user_ref: { select: { user_id: true, username: true } },
-      },
-    }),
-    db.complaint.count({ where }),
-  ]);
-  res.json({ items, total, page: p, pageSize: 20 });
-});
-
-// Review complaint
-router.patch("/mod/complaints/:id", async (req, res) => {
-  await requireMod(req);
-  const complaint_id = id(req.params.id);
-  const status = z
-    .enum(["reviewed", "resolved", "rejected"])
-    .parse(req.body.status);
-  const updated = await db.$transaction(async (tx) => {
-    const updated = await tx.complaint.update({
-      where: { complaint_id },
-      data: {
-        status,
-        reviewed_by_user_id: isAdminSession(req) ? null : uid(req),
-        reviewed_by: aid(req) ?? null,
-      },
-    });
-    await tx.moderationEvent.create({
-      data: {
-        ...staffActor(req),
-        topic_id: updated.target_topic_id,
-        message_id: updated.target_message_id,
-        target_user_id: updated.target_user_id,
-        action: `complaint_${status}`,
-        reason: `Жалоба #${complaint_id}`,
-      },
-    });
-    return updated;
-  });
-  res.json(updated);
 });
 
 // Update topic status
